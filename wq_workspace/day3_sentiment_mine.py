@@ -243,8 +243,8 @@ def evaluate(bs: BrainSession, cand_dict: dict, sim_result: dict, stats: dict):
 
 def main():
     ap = argparse.ArgumentParser(description="Day 3 情绪/新闻 alpha 批量回测(K=2 并发)")
-    ap.add_argument("-f", "--families", default="ABCDEFG",
-                    help="要回测的家族字母,如 AB / CDE / G(默认 ABCDEFG 全跑)")
+    ap.add_argument("-f", "--families", default="ABCDEFGH",
+                    help="要回测的家族字母,如 AB / CDE / H(默认 ABCDEFGH 全跑)")
     ap.add_argument("--limit", type=int, default=20,
                     help="本次最多回测多少条候选(默认 20;分数瓶颈在质量不在数量)")
     ap.add_argument("--neutralization", default="INDUSTRY",
@@ -281,7 +281,7 @@ def main():
     print(f"         families={args.families}  并发=K{MAX_CONCURRENCY}  轮询={POLL_INTERVAL}s")
     print(f"         neutralization={args.neutralization}  decay={args.decay}  truncation={args.truncation}")
     print("=" * 66)
-    for key in "ABCDEFG":
+    for key in "ABCDEFGH":
         if key in args.families.upper():
             print(f"  家族 {key}: {FAMILY_NAMES[key]}")
     print()

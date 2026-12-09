@@ -362,14 +362,171 @@ def family_G(available: set) -> list[Candidate]:
          "operators": ["vec_avg", "ts_zscore", "group_rank"], "w": 20, "sign": "-"},
     ))
 
-    # #3 returns ~ rank(buzz) 残差反转(含回归但窗口更短、信号层更贴近价格)
-    e3 = "-group_rank(ts_regression(returns, rank(scl12_buzz), 20), industry)"
+    # -----------------------------------------------------------------------
+    # 2026-12-09 晚 —— G1/G2 回测下来 Sharpe 不佳(-0.71 / 0.68)且 turnover 过高
+    # (0.86 / 1.15)。追加 5 条变体,分别测试:
+    #   G3  hump(G1, 0.01)        压 turnover,不动方向
+    #   G4  hump(G2, 0.01)        压 turnover,不动方向
+    #   G5  ts_mean 平滑           5 日均值平滑 buzz 信号,期望降噪
+    #   G6  G1 翻号                测反方向(动量假设:高热度 + 高成交量 → 继续涨)
+    #   G7  纯 buzz                去掉 volume 校正,看单个字段能不能走
+    # 原 #3(returns regression)留作保留测试,排到家族末尾,--limit 5 刚好绕过。
+    # -----------------------------------------------------------------------
+
+    # G3 —— hump 压 divergence(G1)的 turnover
+    e3 = ("hump("
+          "group_rank(ts_rank(scl12_buzz, 20), industry)"
+          " - group_rank(ts_rank(volume, 20), industry)"
+          ", 0.01)")
     out.append(Candidate(
-        e3, "G", "Returns ~ rank(Buzz) 残差反转",
-        {"idea": "rank(buzz) 解释不了的 returns 残差,翻号 → 反转;短窗 20 比 Family A 快",
-         "operators": ["ts_regression", "rank", "group_rank"], "w": 20, "sign": "-"},
+        e3, "G", "G1 + hump(0.01) 压 turnover",
+        {"idea": "divergence 方向保持,hump 限制每日调仓幅度 ≤1%,期望降 turnover 救 Fitness",
+         "operators": ["hump", "ts_rank", "group_rank"], "w": 20, "hump": 0.01},
     ))
 
+    # G4 —— hump 压新闻 z-score 反转(G2)的 turnover
+    e4 = ("hump("
+          "-group_rank(ts_zscore(vec_avg(nws12_afterhsz_sl), 20), industry)"
+          ", 0.01)")
+    out.append(Candidate(
+        e4, "G", "G2 + hump(0.01) 压 turnover",
+        {"idea": "反转方向保持,hump 限制调仓;G2 原 turnover=1.15 最需要压",
+         "operators": ["hump", "ts_zscore", "vec_avg", "group_rank"], "w": 20, "hump": 0.01},
+    ))
+
+    # G5 —— ts_mean 5 日平滑的 buzz 单因子
+    e5 = "group_rank(ts_mean(ts_rank(scl12_buzz, 20), 5), industry)"
+    out.append(Candidate(
+        e5, "G", "ts_mean(5) 平滑 buzz ts_rank",
+        {"idea": "先 20 日 ts_rank 把热度标准化,再 5 日均值吃掉短噪;用户建议默认 decay 10 叠加",
+         "operators": ["ts_mean", "ts_rank", "group_rank"], "w": 20, "smooth": 5},
+    ))
+
+    # G6 —— G1 反方向(动量假设)
+    e6 = ("-(group_rank(ts_rank(scl12_buzz, 20), industry)"
+          " - group_rank(ts_rank(volume, 20), industry))")
+    out.append(Candidate(
+        e6, "G", "G1 翻号(动量假设)",
+        {"idea": "测试'热度跑赢成交量 → 继续涨'的动量方向;原 G1 Sharpe=-0.71 暗示方向可能反了",
+         "operators": ["ts_rank", "group_rank"], "w": 20, "sign": "flip"},
+    ))
+
+    # G7 —— 纯 buzz,无 volume 校正
+    e7 = "group_rank(ts_rank(scl12_buzz, 20), industry)"
+    out.append(Candidate(
+        e7, "G", "纯 buzz ts_rank(去 volume 校正)",
+        {"idea": "去掉 volume 这一侧,看 buzz 单维度能不能单吃;最朴素基线,也是 G5 的无平滑版",
+         "operators": ["ts_rank", "group_rank"], "w": 20, "baseline": True},
+    ))
+
+    # G8(原 #3)—— returns ~ rank(buzz) 残差反转(含回归,保留作对照)
+    e8 = "-group_rank(ts_regression(returns, rank(scl12_buzz), 20), industry)"
+    out.append(Candidate(
+        e8, "G", "Returns ~ rank(Buzz) 残差反转(保留)",
+        {"idea": "rank(buzz) 解释不了的 returns 残差,翻号 → 反转;短窗 20 比 Family A 快",
+         "operators": ["ts_regression", "rank", "group_rank"], "w": 20, "sign": "-",
+         "note": "--limit 5 会自动绕过这一条;想单测再用 --limit 6"},
+    ))
+
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 H —— Family C 翻号 + turnover 压制 + 新闻门控(2026-12-09 晚第二次增补)
+#
+# 背景:Family C 的前 6 条实测 Sharpe -0.98 到 -1.25 —— 稳定强负,等价于一个
+# **强正方向的反向因子**。两位小数的负 Sharpe 不是噪声,是信号方向反了。
+# 同时 Family E(新闻均值情绪)全部 Sharpe ≈ -0.2,美股对新闻情绪已脱敏。
+#
+# Family H 的三条路线:
+#   H-plain   把 Family C 的 64 条候选全部翻号 —— 最直接的反向
+#   H-decay   在翻号基础上套 ts_decay_linear(..., 10) —— 强制压 turnover
+#   H-gated   trade_when(新闻情绪为正 → 翻号社交反向, -1) —— 用 Family E 的
+#             残余信号(虽弱)作为门控开关,等于"市场情绪还在的时候才做反向"
+#
+# 三桶在 family_H() 内用**轮转交错**的顺序输出:p0,d0,g0,p1,d1,g1,... 这样
+#   --limit 3  = 1+1+1  三个假设一次全摸
+#   --limit 9  = 3+3+3  每条假设各 3 个变体
+#   --limit 18 = 6+6+6  进一步覆盖更多 (vec, window, group) 组合
+# ---------------------------------------------------------------------------
+
+def family_H(available: set) -> list[Candidate]:
+    vecs = _filter_available(SENT_VECTORS + BUZZ_VECTORS, available)
+    if not vecs:
+        return []
+
+    # —— H-plain + H-decay 一一对应 Family C 的参数网格 ——
+    # 对每个 (vec, window, group, wrap) 格子,同时生成一条 plain 和一条 decay
+    plain_bucket: list[Candidate] = []
+    decay_bucket: list[Candidate] = []
+    for v in vecs:
+        avg = f"vec_avg({v})"
+        for w in [10, 20, 60, 126]:
+            for g in GROUPS[:2]:                     # industry, subindustry(与 C 对齐)
+                for wrap_name, wrap_expr in (
+                    ("ts_rank", f"ts_rank({avg}, {w})"),
+                    ("ts_zscore", f"ts_zscore({avg}, {w})"),
+                ):
+                    core = f"group_rank({wrap_expr}, {g})"
+                    # plain —— 纯翻号
+                    e_plain = f"-{core}"
+                    plain_bucket.append(Candidate(
+                        e_plain, "H", f"H-plain: -Family C ({wrap_name})",
+                        {"field": v, "w": w, "group": g, "wrap": wrap_name, "variant": "plain"},
+                    ))
+                    # decay —— ts_decay_linear(., 10) 外包;线性算子对翻号透明,
+                    # 放在外侧只是让表达式读起来更像"先构造反向因子再平滑"
+                    e_decay = f"ts_decay_linear(-{core}, 10)"
+                    decay_bucket.append(Candidate(
+                        e_decay, "H", f"H-decay: ts_decay_linear + -Family C ({wrap_name})",
+                        {"field": v, "w": w, "group": g, "wrap": wrap_name,
+                         "variant": "decay10", "smooth": 10},
+                    ))
+
+    # —— H-gated:新闻情绪为门控 × 多个核心变体 ——
+    # 用户指定的 trade_when 公式放首位,附带几条变体扩大样本
+    gated_bucket: list[Candidate] = []
+    if "mean_composite_sentiment_score" in available and "scl12_sentvec" in available:
+        gate_pos = "mean_composite_sentiment_score > 0"
+        gated_variants = [
+            ("scl12_sentvec",         10, "industry",    "ts_rank",   "用户指定基线"),
+            ("scl12_sentvec",         20, "industry",    "ts_rank",   "窗口 20"),
+            ("scl12_sentvec",         20, "industry",    "ts_zscore", "z-score 核心"),
+            ("scl12_sentvec",         10, "subindustry", "ts_rank",   "subindustry 分组"),
+        ]
+        for v, w, g, wrap_name, note in gated_variants:
+            if v not in available:
+                continue
+            core_wrap = f"ts_rank(vec_avg({v}), {w})" if wrap_name == "ts_rank" \
+                   else f"ts_zscore(vec_avg({v}), {w})"
+            core = f"-group_rank({core_wrap}, {g})"
+            expr = f"trade_when({gate_pos}, {core}, -1)"
+            gated_bucket.append(Candidate(
+                expr, "H", f"H-gated: {note}",
+                {"gate": gate_pos, "field": v, "w": w, "group": g,
+                 "wrap": wrap_name, "variant": "gated"},
+            ))
+        # alltype 向量也来一条
+        if "scl12_alltype_sentvec" in available:
+            v = "scl12_alltype_sentvec"
+            core = f"-group_rank(ts_rank(vec_avg({v}), 10), industry)"
+            expr = f"trade_when({gate_pos}, {core}, -1)"
+            gated_bucket.append(Candidate(
+                expr, "H", "H-gated: alltype 向量",
+                {"gate": gate_pos, "field": v, "w": 10, "group": "industry",
+                 "wrap": "ts_rank", "variant": "gated"},
+            ))
+
+    # —— 轮转交错(round-robin)——
+    # plain / decay / gated 三桶依次挑一个;哪一桶空了就跳过它。
+    # 这样 --limit N 自动给到多样化样本,不用让用户分三次跑。
+    out: list[Candidate] = []
+    buckets = [plain_bucket, decay_bucket, gated_bucket]
+    max_len = max((len(b) for b in buckets), default=0)
+    for i in range(max_len):
+        for b in buckets:
+            if i < len(b):
+                out.append(b[i])
     return out
 
 
@@ -385,6 +542,7 @@ FAMILIES = {
     "E": family_E,
     "F": family_F,
     "G": family_G,
+    "H": family_H,
 }
 
 FAMILY_NAMES = {
@@ -395,18 +553,19 @@ FAMILY_NAMES = {
     "E": "News mean sentiment        (想法 1+3)",
     "F": "Conditional trade_when     (想法 4)",
     "G": "轻量精选公式               (日内增补,放弃 regression 后)",
+    "H": "-Family C + decay + gated   (C 翻号反向因子工坊)",
 }
 
 
 def enumerate_candidates(arsenal: dict, families: str | None = None) -> list[Candidate]:
     """按家族枚举候选,去重(按 fingerprint),返回稳定顺序的列表。
 
-    families: "ABCDEFG" 任意子集,传 None 等价于全家族。
+    families: "ABCDEFGH" 任意子集,传 None 等价于全家族。
     """
     available = _all_field_ids(arsenal)
-    want = set((families or "ABCDEFG").upper())
+    want = set((families or "ABCDEFGH").upper())
     seen, out = set(), []
-    for key in "ABCDEFG":
+    for key in "ABCDEFGH":
         if key not in want:
             continue
         for c in FAMILIES[key](available):
@@ -451,7 +610,7 @@ def main():
 
     print(f"[arsenal] region={arsenal.get('region')} universe={arsenal.get('universe')} delay={arsenal.get('delay')}")
     print(f"[枚举] 共 {len(cands)} 条候选(families={args.families})\n")
-    for key in "ABCDEFG":
+    for key in "ABCDEFGH":
         if key not in by_family:
             continue
         group = by_family[key]
