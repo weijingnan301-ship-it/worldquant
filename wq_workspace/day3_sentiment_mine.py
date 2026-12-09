@@ -252,8 +252,10 @@ def main():
                     help="行业中性化,SUBINDUSTRY 可能救 Sharpe 但更挑 universe 覆盖")
     ap.add_argument("--universe", default=None,
                     help="覆盖 arsenal 的 universe(如 TOP1000 试覆盖更稀疏的新闻字段)")
-    ap.add_argument("--decay", type=int, default=4,
-                    help="信号衰减(默认 4,高 turnover 可试 8/12)")
+    ap.add_argument("--decay", type=int, default=10,
+                    help="信号衰减(默认 10 —— 2026-12-09 从 4 升到 10,"
+                         "G1/G2 turnover 分别 0.86/1.15 太高,加大 decay 延长半衰期;"
+                         "若仍 turnover 爆表再试 15/20)")
     ap.add_argument("--truncation", type=float, default=0.08,
                     help="单票上限(默认 0.08)")
     ap.add_argument("--dry-run", action="store_true",
@@ -365,9 +367,27 @@ def main():
                           f"  已跑 {elapsed:.0f}s{prog_str}")
                     job["_last_heartbeat"] = now
 
-                if status == "COMPLETE":
+                # COMPLETE 与 WARNING 都是**计算已完成**的终止态:
+                #   - COMPLETE:全部检查通过,平台认为可以提交
+                #   - WARNING: 指标已算出但有缺陷(IS Sharpe < 阈值 / IS turnover 超标
+                #              / self-correlation 过高 / sub-universe 覆盖不足 等),
+                #              **指标依然可读**。继续等它不会变成 COMPLETE。
+                # 所以两种状态都直接走 evaluate(),把三道门留给本地 verdict 来挡,
+                # 别在轮询侧白等 SIM_TIMEOUT。
+                if status in ("COMPLETE", "WARNING"):
                     inflight.remove(job)
                     stats["complete"] += 1
+                    if status == "WARNING":
+                        # 把平台给的 warning 信息打出来,方便事后复盘是哪条检查红
+                        warn_msg = data.get("message") or ""
+                        warn_fields = []
+                        for k in ("warnings", "checks"):
+                            v = data.get(k)
+                            if v:
+                                warn_fields.append(f"{k}={str(v)[:120]}")
+                        detail = (" | ".join(warn_fields) or warn_msg or "(无详情)")
+                        print(f"  [WARNING] {job['cand']['expression']}"
+                              f"\n    平台标记有瑕疵但指标已可读,按 COMPLETE 处理 → {detail}")
                     evaluate(bs, job["cand"], data, stats)
                 elif status in ("FAIL", "ERROR"):
                     inflight.remove(job)
