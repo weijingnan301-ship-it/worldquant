@@ -29,3 +29,5 @@ pool.jsonl
 pnl_cache/
 wq.env
 .DS_Store
+
+*.txt
