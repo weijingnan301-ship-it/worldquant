@@ -1,0 +1,31 @@
+
+# 密码与密钥
+wq.env
+.env
+
+# 系统和编辑器配置
+.DS_Store
+.obsidian/
+.claude/
+
+# Python 垃圾
+__pycache__/
+*.pyc
+
+# 大型文档和个人笔记（避免传到公开仓库）
+*.pdf
+*.docx
+
+# 回测日志
+*.jsonl
+tried.txt
+
+__pycache__/
+*.pyc
+*.jsonl
+*.log
+tried.txt
+pool.jsonl
+pnl_cache/
+wq.env
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  "name": "wq-challenge-gold",
+  "description": "AI-assisted WorldQuant BRAIN Challenge skills: methodology, gates, daily harvest, and a self-evolving research loop.",
+  "owner": { "name": "dfkai" },
+  "plugins": [
+    {
+      "name": "wq-challenge-gold-week",
+      "source": "./",
+      "description": "AI-assisted WorldQuant BRAIN Challenge: climb to GOLD (10,000) in ~5 days. Scoring mental model, gate-passing factor construction (Sharpe/Fitness/self-correlation), daily submission harvest, ready-to-run scripts, and a self-evolving research loop.",
+      "keywords": ["worldquant", "brain", "quant", "alpha", "factor-mining", "challenge", "trading"],
+      "author": { "name": "dfkai" },
+      "skills": ["./"]
+    }
+  ]
+}

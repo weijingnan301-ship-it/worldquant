@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+day3_sentiment_mine.py —— 情绪/新闻 alpha 批量回测 runner
+
+架构:只写 orchestration 不重造轮子
+- 公式 → day3_sentiment_formulas.enumerate_candidates()
+- API / 认证 / 退避 → .claude/skills/wq-challenge-gold-week/scripts/wq_common
+- 回测 payload / 并发 / 轮询 → 照搬 mine.py 的模式(K=2 并发,8 秒轮询,红线不碰)
+
+CLI:
+    python day3_sentiment_mine.py --dry-run                # 只打印表达式,不打 API
+    python day3_sentiment_mine.py -f A --limit 10          # 只跑家族 A 前 10 条
+    python day3_sentiment_mine.py -f ACD --limit 30        # 多家族混合,取前 30 条
+    python day3_sentiment_mine.py --limit 20 --neutralization SUBINDUSTRY
+
+红线(与 SKILL.md / wq_common.py 对齐):
+- 严格 K=2 并发,不允许从命令行修改
+- 轮询 8 秒,429 按 Retry-After 退避
+- 本脚本**只回测、只打分**,不自动提交。过门槛的候选写入 day3_sentiment_results.jsonl,
+  是否提交仍然必须走 submit_daily.py 的逐个 y/N 人工确认(用户红线:mine.py 过门槛 ≠ 可提交)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+# —— 路径处理:把 skill 的 scripts/ 塞进 sys.path,复用 wq_common ——
+HERE = Path(__file__).resolve().parent                     # wq_workspace/
+PROJECT = HERE.parent                                      # worldquant/
+SKILL_SCRIPTS = PROJECT / ".claude" / "skills" / "wq-challenge-gold-week" / "scripts"
+if str(SKILL_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SKILL_SCRIPTS))
+
+# 这些必须在 sys.path 调整之后才能 import
+from wq_common import (                                    # noqa: E402
+    ARSENAL_PATH,
+    BASE,
+    FITNESS_MIN,
+    MAX_CONCURRENCY,
+    POLL_INTERVAL,
+    SHARPE_MIN,
+    BrainSession,
+    alpha_failed_checks,
+    append_jsonl,
+    ensure_workspace,
+    get_alpha,
+    load_tried,
+    mark_tried,
+)
+from day3_sentiment_formulas import (                      # noqa: E402
+    FAMILY_NAMES,
+    enumerate_candidates,
+)
+
+# 结果文件(与 pool.jsonl 不同;这里收的是"本家族过门槛的回测结果",
+# 是否入 pool / 是否提交还要另走 submit_daily.py 的审查流程)
+RESULTS_PATH = HERE / "day3_sentiment_results.jsonl"
+
+SIM_TIMEOUT = 900   # 单条回测最长等待(秒),和 mine.py 保持一致
+
+
+def sim_payload(expr: str, arsenal: dict, neutralization: str,
+                universe: str, decay: int, truncation: float) -> dict:
+    """构造 POST /simulations 请求体 —— 设置与 mine.py 近似,但情绪/新闻信号通常:
+       - 更短 decay(信号刷新快)
+       - 可调 neutralization(SUBINDUSTRY 更严苛)
+    """
+    return {
+        "type": "REGULAR",
+        "settings": {
+            "instrumentType": arsenal.get("instrument_type", "EQUITY"),
+            "region": arsenal.get("region", "USA"),
+            "universe": universe,
+            "delay": arsenal.get("delay", 1),
+            "decay": decay,
+            "neutralization": neutralization,
+            "truncation": truncation,
+            "pasteurization": "ON",
+            "unitHandling": "VERIFY",
+            "nanHandling": "OFF",
+            "language": "FASTEXPR",
+            "visualization": False,
+        },
+        "regular": expr,
+    }
+
+
+def launch_sim(bs: BrainSession, expr: str, arsenal: dict,
+               neutralization: str, universe: str, decay: int,
+               truncation: float):
+    """POST /simulations,成功返回 Location URL;失败返回 None。"""
+    r = bs.post(f"{BASE}/simulations",
+                json=sim_payload(expr, arsenal, neutralization, universe, decay, truncation))
+    loc = r.headers.get("Location")
+    if r.status_code in (200, 201) and loc:
+        return loc
+    print(f"  [提交失败] HTTP {r.status_code}:{r.text[:200]}")
+    return None
+
+
+def _fmt(v):
+    return f"{v:.2f}" if isinstance(v, (int, float)) else "N/A"
+
+
+def evaluate(bs: BrainSession, cand_dict: dict, sim_result: dict, stats: dict):
+    """回测 COMPLETE 后:读指标 → 过三道门(本地) → 写结果文件。
+    注意:**不**算池内相关、**不**做提交判断 —— 那些都在 submit_daily.py 那边做。
+    """
+    alpha_id = sim_result.get("alpha")
+    expr = cand_dict["expression"]
+    family = cand_dict["family"]
+    if not alpha_id:
+        print(f"  [异常] 回测完成但没有 alpha id:{str(sim_result)[:150]}")
+        return
+
+    alpha = get_alpha(bs, alpha_id)
+    is_ = alpha.get("is") or {}
+    sharpe = is_.get("sharpe")
+    fitness = is_.get("fitness")
+    turnover = is_.get("turnover")
+    fails = alpha_failed_checks(alpha)
+
+    head = (f"  [{family}] alpha={alpha_id}  Sharpe={_fmt(sharpe)}  "
+            f"Fitness={_fmt(fitness)}  Turnover={_fmt(turnover)}")
+
+    verdict = "PASS"
+    reason = ""
+    if sharpe is None or sharpe < SHARPE_MIN:
+        verdict, reason = "DROP", f"Sharpe<{SHARPE_MIN}"
+    elif fitness is None or fitness < FITNESS_MIN:
+        verdict, reason = "DROP", f"Fitness<{FITNESS_MIN}(可拉长窗口压 turnover)"
+    elif fails:
+        verdict, reason = "FAIL_CHECKS", f"{fails}"
+
+    # 不管是否过门,所有回测过的都入 results,方便复盘家族命中率
+    settings = alpha.get("settings") or {}
+    entry = {
+        "alpha_id": alpha_id,
+        "expression": expr,
+        "family": family,
+        "family_name": cand_dict["family_name"],
+        "params": cand_dict.get("params", {}),
+        "fingerprint": cand_dict["fingerprint"],
+        "sharpe": sharpe,
+        "fitness": fitness,
+        "turnover": turnover,
+        "verdict": verdict,
+        "reason": reason,
+        "universe": settings.get("universe"),
+        "neutralization": settings.get("neutralization"),
+        "decay": settings.get("decay"),
+        "truncation": settings.get("truncation"),
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    append_jsonl(RESULTS_PATH, entry)
+
+    if verdict == "PASS":
+        print(f"{head}  → ✅ 过本地三道门,写入 {RESULTS_PATH.name}")
+        stats["keepers"] += 1
+    else:
+        print(f"{head}  → 淘汰({reason})")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Day 3 情绪/新闻 alpha 批量回测(K=2 并发)")
+    ap.add_argument("-f", "--families", default="ABCDEF",
+                    help="要回测的家族字母,如 AB / CDE / F(默认 ABCDEF 全跑)")
+    ap.add_argument("--limit", type=int, default=20,
+                    help="本次最多回测多少条候选(默认 20;分数瓶颈在质量不在数量)")
+    ap.add_argument("--neutralization", default="INDUSTRY",
+                    choices=["NONE", "MARKET", "SECTOR", "INDUSTRY", "SUBINDUSTRY"],
+                    help="行业中性化,SUBINDUSTRY 可能救 Sharpe 但更挑 universe 覆盖")
+    ap.add_argument("--universe", default=None,
+                    help="覆盖 arsenal 的 universe(如 TOP1000 试覆盖更稀疏的新闻字段)")
+    ap.add_argument("--decay", type=int, default=4,
+                    help="信号衰减(默认 4,高 turnover 可试 8/12)")
+    ap.add_argument("--truncation", type=float, default=0.08,
+                    help="单票上限(默认 0.08)")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="只打印本次将回测的表达式,不做任何 API 调用")
+    args = ap.parse_args()
+
+    ensure_workspace()
+    if not ARSENAL_PATH.exists():
+        print(f"[错误] 找不到 {ARSENAL_PATH} —— 请先跑 bootstrap.py")
+        sys.exit(1)
+    arsenal = json.loads(ARSENAL_PATH.read_text())
+    universe = args.universe or arsenal.get("universe", "TOP3000")
+
+    # —— 枚举候选 + 跨次运行去重 ——
+    cands = enumerate_candidates(arsenal, args.families)
+    tried = load_tried()
+    fresh = [c for c in cands if c.expression not in tried]
+    skipped = len(cands) - len(fresh)
+    todo = fresh[:args.limit]
+
+    print("=" * 66)
+    print(f"情绪 miner — region={arsenal.get('region')} universe={universe} delay={arsenal.get('delay')}")
+    print(f"         families={args.families}  并发=K{MAX_CONCURRENCY}  轮询={POLL_INTERVAL}s")
+    print(f"         neutralization={args.neutralization}  decay={args.decay}  truncation={args.truncation}")
+    print("=" * 66)
+    for key in "ABCDEF":
+        if key in args.families.upper():
+            print(f"  家族 {key}: {FAMILY_NAMES[key]}")
+    print()
+    print(f"[枚举] 总候选 {len(cands)} 条(tried.txt 已有 {len(tried)} 条,"
+          f"命中去重 {skipped} 条)→ 新鲜 {len(fresh)} 条 → 本次取 {len(todo)} 条(--limit {args.limit})")
+    if not todo:
+        print("本次没有新候选 —— 换家族(-f),或者清理 tried.txt 的本家族条目重跑。")
+        return
+
+    if args.dry_run:
+        print("\n[DRY-RUN] 以下表达式**本应**被回测,现在只打印,不发请求:")
+        for i, c in enumerate(todo, 1):
+            print(f"  {i:3d}. [{c.family}/{c.fingerprint}] {c.expression}")
+        print(f"\n共 {len(todo)} 条。确认无误后去掉 --dry-run 跑。")
+        return
+
+    # —— 真跑:认证 + K=2 并发回测 + 轮询 ——
+    bs = BrainSession()
+    stats = {"launched": 0, "complete": 0, "failed": 0, "keepers": 0}
+    queue = list(todo)
+    inflight = []   # [{"cand": dict, "loc": str, "started": float}]
+
+    try:
+        while queue or inflight:
+            # 补满并发槽(严格 ≤ K=2)
+            while queue and len(inflight) < MAX_CONCURRENCY:
+                c = queue.pop(0)
+                print(f"\n[启动 {stats['launched'] + 1}/{len(todo)}] [{c.family}] {c.expression}")
+                mark_tried(c.expression)   # 启动即记 tried,中断也不重复烧配额
+                loc = launch_sim(bs, c.expression, arsenal,
+                                 args.neutralization, universe, args.decay, args.truncation)
+                stats["launched"] += 1
+                if loc:
+                    inflight.append({"cand": c.to_dict(), "loc": loc, "started": time.time()})
+                else:
+                    stats["failed"] += 1
+
+            if not inflight:
+                continue
+
+            time.sleep(POLL_INTERVAL)
+
+            for job in inflight[:]:
+                r = bs.get(job["loc"])
+                data = r.json() if r.status_code == 200 and r.text.strip() else {}
+                status = data.get("status", "")
+                if status == "COMPLETE":
+                    inflight.remove(job)
+                    stats["complete"] += 1
+                    evaluate(bs, job["cand"], data, stats)
+                elif status in ("FAIL", "ERROR"):
+                    inflight.remove(job)
+                    stats["failed"] += 1
+                    msg = data.get("message") or str(data)[:150]
+                    print(f"  [回测失败] {job['cand']['expression']}\n    原因:{msg}")
+                elif time.time() - job["started"] > SIM_TIMEOUT:
+                    inflight.remove(job)
+                    stats["failed"] += 1
+                    print(f"  [超时放弃] {job['cand']['expression']}(>{SIM_TIMEOUT}s)")
+    except KeyboardInterrupt:
+        print("\n[中断] Ctrl-C。已评估的结果均已落盘(tried.txt / day3_sentiment_results.jsonl)。")
+
+    # —— 小结 + 下一步提示 ——
+    print("\n" + "=" * 66)
+    print(f"本轮小结:启动 {stats['launched']} 条,完成 {stats['complete']} 条,"
+          f"失败/超时 {stats['failed']} 条,过本地三道门 {stats['keepers']} 个")
+    print(f"全部回测日志见:{RESULTS_PATH}")
+    print()
+    print("下一步(红线不要跳步):")
+    print("  1. 先打开 results.jsonl 看哪些 fingerprint PASS 了,按家族看命中率")
+    print("  2. 挑 1-2 条心仪的 → 可以在 WQ 平台上 **手动创建 / 实测**,看平台评级")
+    print("  3. 平台看着 good → 回来跑 submit_daily.py(里面逐个 y/N 确认才真提交)")
+    print("  4. **mine.py 本地过门槛 ≠ 可提交**(feedback_wq_submission 已登记)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+{
+  "_readme": "Day 1 聚焦版:只跑 operating_income / ebitda × cap / enterprise_value 的基本面价值族。设计思路见 vault 里 [[2026-12-07 基本面价值候选族]]。Day 2 根据命中率再扩展 (这就是 SKILL §5.8 的分叉点).",
+  "numerator_keywords": ["operating_income", "ebitda"],
+  "numerator_categories": ["fundamental"],
+  "max_numerators": 6,
+  "denominators": ["cap", "enterprise_value"],
+  "windows": [126, 252],
+  "groups": ["industry", "subindustry"],
+  "extra_templates": [
+    "// Day 1 先只跑基础骨架,不加组合模板,保持结果可解释"
+  ]
+}

@@ -1,0 +1,19 @@
+# 运行时产物(挖矿工作目录:武器库/候选池/PnL 缓存/提交日志)
+wq_workspace/
+
+# Python
+__pycache__/
+*.pyc
+
+# 本地凭证(任何形式都不进仓库)
+credentials.json
+.env
+credential*.txt
+
+# macOS
+.DS_Store
+
+# 兜底:用户照抄文档示例在根目录生成的个人武器库数据
+arsenal_usa.json
+fields.json
+operators.json
