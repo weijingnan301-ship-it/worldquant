@@ -531,6 +531,143 @@ def family_H(available: set) -> list[Candidate]:
 
 
 # ---------------------------------------------------------------------------
+# 家族 I/J/K/L —— H#5 调参工坊(2026-12-09 晚第三次增补)
+#
+# H#5 实测: Sharpe=1.17,Turnover=0.84,Fitness=0.24,被 turnover 门挡下。
+# 基式: ts_decay_linear(-group_rank(ts_zscore(vec_avg(scl12_sentvec), 10), industry), 10)
+#
+# 目标: Sharpe > 1.1 的同时,Turnover < 0.5 → Fitness 过 1.0 门。
+#
+#   Family I —— 拉长 z-score 窗口(10 → 20/30/60):信号刷新频率变慢
+#   Family J —— 拉长 ts_decay_linear 窗口(10 → 20/30):更长时间 EMA 平滑
+#   Family K —— 双层时间平滑:ts_mean(., 5) 外包 ts_zscore 再送 ts_decay_linear
+#   Family L —— ts_rank 回退 + 长窗口:ts_rank(., 60/126/252) 替代 ts_zscore
+#
+# 每族独立一个假设。用 `-f IJKL` 一把过;用 `-f I` / `-f J` 单测某一路。
+# ---------------------------------------------------------------------------
+
+_H5_FIELD = "scl12_sentvec"   # H#5 验证过方向的那一个向量字段
+
+
+def family_I(available: set) -> list[Candidate]:
+    """拉长 z-score 窗口:10 → 20/30/60(用户建议 #1)。
+    保持 ts_decay_linear(..., 10) 外壳不动,期望窗口越长 turnover 越低,但
+    过长可能把 Sharpe 也一起吃掉 —— 这组数据回答"窗口的 Sharpe/turnover 等高线"。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    for w in [20, 30, 60]:
+        for g in ["industry", "subindustry"]:
+            e = (f"ts_decay_linear("
+                 f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), {w}), {g}),"
+                 f" 10)")
+            out.append(Candidate(
+                e, "I", f"H#5 base, zscore_w={w}, group={g}",
+                {"base": "H5", "field": _H5_FIELD, "zscore_w": w, "decay_w": 10,
+                 "group": g, "lever": "zscore_window"},
+            ))
+    return out
+
+
+def family_J(available: set) -> list[Candidate]:
+    """拉长 ts_decay_linear 窗口:10 → 20/30(用户建议 #2)。
+    保持 ts_zscore(..., 10) 内核不动,只动外层线性衰减长度。
+    平台的 decay 是独立一层,所以把 --decay 从 CLI 再升可以叠加压 turnover。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    for d in [20, 30]:
+        for g in ["industry", "subindustry"]:
+            e = (f"ts_decay_linear("
+                 f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), {g}),"
+                 f" {d})")
+            out.append(Candidate(
+                e, "J", f"H#5 base, decay_w={d}, group={g}",
+                {"base": "H5", "field": _H5_FIELD, "zscore_w": 10, "decay_w": d,
+                 "group": g, "lever": "decay_window"},
+            ))
+    return out
+
+
+def family_K(available: set) -> list[Candidate]:
+    """双层时间平滑:在 z-score 和 decay_linear 之间夹一层 ts_mean(., 5)
+    (用户建议 #3)。用户给的示例把 zscore_w 也顺手升到 20,我保留他给的那条,
+    另外复刻一条 zscore_w=10 的版本,对比"有 ts_mean" vs "只有 decay_linear"
+    的边际贡献。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    # 用户原示例:zscore_w=20, ts_mean=5, decay=20, industry
+    e1 = (f"ts_decay_linear("
+          f"ts_mean("
+          f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 20), industry),"
+          f" 5),"
+          f" 20)")
+    out.append(Candidate(
+        e1, "K", "用户示例:zscore_w=20 + ts_mean(5) + decay=20",
+        {"base": "H5", "field": _H5_FIELD, "zscore_w": 20, "ts_mean": 5,
+         "decay_w": 20, "group": "industry", "lever": "double_smooth"},
+    ))
+    # 对照 1:zscore_w 保持 10,其他同示例
+    e2 = (f"ts_decay_linear("
+          f"ts_mean("
+          f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), industry),"
+          f" 5),"
+          f" 20)")
+    out.append(Candidate(
+        e2, "K", "对照:zscore_w=10 + ts_mean(5) + decay=20",
+        {"base": "H5", "field": _H5_FIELD, "zscore_w": 10, "ts_mean": 5,
+         "decay_w": 20, "group": "industry", "lever": "double_smooth"},
+    ))
+    # 对照 2:decay 退回 10,观察 ts_mean 单独的压 turnover 力度
+    e3 = (f"ts_decay_linear("
+          f"ts_mean("
+          f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), industry),"
+          f" 5),"
+          f" 10)")
+    out.append(Candidate(
+        e3, "K", "对照:只加 ts_mean(5),decay 保持 10",
+        {"base": "H5", "field": _H5_FIELD, "zscore_w": 10, "ts_mean": 5,
+         "decay_w": 10, "group": "industry", "lever": "double_smooth"},
+    ))
+    # subindustry 版本
+    e4 = (f"ts_decay_linear("
+          f"ts_mean("
+          f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 20), subindustry),"
+          f" 5),"
+          f" 20)")
+    out.append(Candidate(
+        e4, "K", "示例 + subindustry",
+        {"base": "H5", "field": _H5_FIELD, "zscore_w": 20, "ts_mean": 5,
+         "decay_w": 20, "group": "subindustry", "lever": "double_smooth"},
+    ))
+    return out
+
+
+def family_L(available: set) -> list[Candidate]:
+    """换算子:用 ts_rank(., 长窗) 替代 ts_zscore(., 10)(用户建议 #4)。
+    ts_rank 把值归一到 [0,1],对极端值更不敏感,长窗口下频率天然更低。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    for w in [60, 126, 252]:
+        for d in [10, 20]:
+            e = (f"ts_decay_linear("
+                 f"-group_rank(ts_rank(vec_avg({_H5_FIELD}), {w}), industry),"
+                 f" {d})")
+            out.append(Candidate(
+                e, "L", f"ts_rank_w={w}, decay_w={d}",
+                {"base": "H5", "field": _H5_FIELD, "ts_rank_w": w, "decay_w": d,
+                 "group": "industry", "lever": "ts_rank_replace"},
+            ))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 入口:枚举 + 去重
 # ---------------------------------------------------------------------------
 
@@ -543,6 +680,10 @@ FAMILIES = {
     "F": family_F,
     "G": family_G,
     "H": family_H,
+    "I": family_I,
+    "J": family_J,
+    "K": family_K,
+    "L": family_L,
 }
 
 FAMILY_NAMES = {
@@ -554,18 +695,22 @@ FAMILY_NAMES = {
     "F": "Conditional trade_when     (想法 4)",
     "G": "轻量精选公式               (日内增补,放弃 regression 后)",
     "H": "-Family C + decay + gated   (C 翻号反向因子工坊)",
+    "I": "H5 调参:z-score 窗口拉长     (20/30/60)",
+    "J": "H5 调参:decay 窗口拉长        (20/30)",
+    "K": "H5 调参:双层时间平滑          (ts_mean 外包)",
+    "L": "H5 调参:换 ts_rank 长窗口     (60/126/252)",
 }
 
 
 def enumerate_candidates(arsenal: dict, families: str | None = None) -> list[Candidate]:
     """按家族枚举候选,去重(按 fingerprint),返回稳定顺序的列表。
 
-    families: "ABCDEFGH" 任意子集,传 None 等价于全家族。
+    families: "ABCDEFGHIJKL" 任意子集,传 None 等价于全家族。
     """
     available = _all_field_ids(arsenal)
-    want = set((families or "ABCDEFGH").upper())
+    want = set((families or "ABCDEFGHIJKL").upper())
     seen, out = set(), []
-    for key in "ABCDEFGH":
+    for key in "ABCDEFGHIJKL":
         if key not in want:
             continue
         for c in FAMILIES[key](available):
@@ -610,7 +755,7 @@ def main():
 
     print(f"[arsenal] region={arsenal.get('region')} universe={arsenal.get('universe')} delay={arsenal.get('delay')}")
     print(f"[枚举] 共 {len(cands)} 条候选(families={args.families})\n")
-    for key in "ABCDEFGH":
+    for key in "ABCDEFGHIJKL":
         if key not in by_family:
             continue
         group = by_family[key]
