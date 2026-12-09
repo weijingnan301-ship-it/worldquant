@@ -326,6 +326,54 @@ def family_F(available: set) -> list[Candidate]:
 
 
 # ---------------------------------------------------------------------------
+# 家族 G —— 精选轻量公式(2026-12-09 日内增补)
+#
+# 背景:Family A 的 ts_regression(volume ~ scl12_buzz) 走完两条后发现 Sharpe < 1,
+# 怀疑 regression 在稀疏社交热度上制造了太多噪音。放弃回归路线,改用:
+#   #1 Buzz-vs-Volume 跨截面背离   —— ts_rank 两次 group_rank 相减,纯轻量
+#   #2 盘后新闻情绪 z-score 反转   —— vec_avg + ts_zscore + group_rank,纯轻量
+#   #3 returns ~ rank(buzz) 残差反转 —— 仍含 ts_regression,但窗口 20、信号层
+#      已经换成 returns 而非 volume,留作对照,预计耗时低于 Family A
+#
+# 这里**不**展开参数网格 —— 用户点名要的就这三条,顺序固定(--limit N 可控)。
+# ---------------------------------------------------------------------------
+
+def family_G(available: set) -> list[Candidate]:
+    required = ["scl12_buzz", "volume", "nws12_afterhsz_sl", "returns"]
+    missing = [f for f in required if f not in available]
+    out: list[Candidate] = []
+    if missing:
+        print(f"[Family G 跳过构造] arsenal 缺字段: {missing}", file=sys.stderr)
+        return out
+
+    # #1 跨截面背离(全轻量)
+    e1 = "group_rank(ts_rank(scl12_buzz, 20), industry) - group_rank(ts_rank(volume, 20), industry)"
+    out.append(Candidate(
+        e1, "G", "Buzz-vs-Volume 跨截面背离",
+        {"idea": "热度排位 - 成交量排位,正=热度跑赢流动性;纯 ts_rank, 零回归",
+         "operators": ["ts_rank", "group_rank"], "w": 20},
+    ))
+
+    # #2 盘后新闻情绪时序反转(全轻量)
+    e2 = "-group_rank(ts_zscore(vec_avg(nws12_afterhsz_sl), 20), industry)"
+    out.append(Candidate(
+        e2, "G", "盘后新闻情绪 ts_zscore 反转",
+        {"idea": "20 日 z-score 后翻号,高异常情绪期望回归;vec_avg+ts_zscore 无回归",
+         "operators": ["vec_avg", "ts_zscore", "group_rank"], "w": 20, "sign": "-"},
+    ))
+
+    # #3 returns ~ rank(buzz) 残差反转(含回归但窗口更短、信号层更贴近价格)
+    e3 = "-group_rank(ts_regression(returns, rank(scl12_buzz), 20), industry)"
+    out.append(Candidate(
+        e3, "G", "Returns ~ rank(Buzz) 残差反转",
+        {"idea": "rank(buzz) 解释不了的 returns 残差,翻号 → 反转;短窗 20 比 Family A 快",
+         "operators": ["ts_regression", "rank", "group_rank"], "w": 20, "sign": "-"},
+    ))
+
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 入口:枚举 + 去重
 # ---------------------------------------------------------------------------
 
@@ -336,6 +384,7 @@ FAMILIES = {
     "D": family_D,
     "E": family_E,
     "F": family_F,
+    "G": family_G,
 }
 
 FAMILY_NAMES = {
@@ -345,18 +394,19 @@ FAMILY_NAMES = {
     "D": "News L/S vec_avg           (教程方法 2)",
     "E": "News mean sentiment        (想法 1+3)",
     "F": "Conditional trade_when     (想法 4)",
+    "G": "轻量精选公式               (日内增补,放弃 regression 后)",
 }
 
 
 def enumerate_candidates(arsenal: dict, families: str | None = None) -> list[Candidate]:
     """按家族枚举候选,去重(按 fingerprint),返回稳定顺序的列表。
 
-    families: "ABCDEF" 任意子集,传 None 等价于全家族。
+    families: "ABCDEFG" 任意子集,传 None 等价于全家族。
     """
     available = _all_field_ids(arsenal)
-    want = set((families or "ABCDEF").upper())
+    want = set((families or "ABCDEFG").upper())
     seen, out = set(), []
-    for key in "ABCDEF":
+    for key in "ABCDEFG":
         if key not in want:
             continue
         for c in FAMILIES[key](available):
@@ -401,7 +451,7 @@ def main():
 
     print(f"[arsenal] region={arsenal.get('region')} universe={arsenal.get('universe')} delay={arsenal.get('delay')}")
     print(f"[枚举] 共 {len(cands)} 条候选(families={args.families})\n")
-    for key in "ABCDEF":
+    for key in "ABCDEFG":
         if key not in by_family:
             continue
         group = by_family[key]

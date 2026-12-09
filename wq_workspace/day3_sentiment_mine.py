@@ -132,7 +132,11 @@ from day3_sentiment_formulas import (                      # noqa: E402
 # 是否入 pool / 是否提交还要另走 submit_daily.py 的审查流程)
 RESULTS_PATH = HERE / "day3_sentiment_results.jsonl"
 
-SIM_TIMEOUT = 900   # 单条回测最长等待(秒),和 mine.py 保持一致
+SIM_TIMEOUT = 1800  # 单条回测最长等待(秒)。
+                    # 2026-12-09 从 900 → 1800:ts_regression × 稀疏 socialmedia 字段
+                    # (Family A 的 volume × scl12_buzz)需要跨 TOP3000 做滚动 OLS,
+                    # 遇到 NaN 稀疏列还要重算有效样本,平台侧真实耗时能到 15-25 min,
+                    # 900s 会把合法长 sim 误判成超时。见 memory [[wq-cross-border-transport]]。
 
 
 def sim_payload(expr: str, arsenal: dict, neutralization: str,
@@ -239,8 +243,8 @@ def evaluate(bs: BrainSession, cand_dict: dict, sim_result: dict, stats: dict):
 
 def main():
     ap = argparse.ArgumentParser(description="Day 3 情绪/新闻 alpha 批量回测(K=2 并发)")
-    ap.add_argument("-f", "--families", default="ABCDEF",
-                    help="要回测的家族字母,如 AB / CDE / F(默认 ABCDEF 全跑)")
+    ap.add_argument("-f", "--families", default="ABCDEFG",
+                    help="要回测的家族字母,如 AB / CDE / G(默认 ABCDEFG 全跑)")
     ap.add_argument("--limit", type=int, default=20,
                     help="本次最多回测多少条候选(默认 20;分数瓶颈在质量不在数量)")
     ap.add_argument("--neutralization", default="INDUSTRY",
@@ -275,7 +279,7 @@ def main():
     print(f"         families={args.families}  并发=K{MAX_CONCURRENCY}  轮询={POLL_INTERVAL}s")
     print(f"         neutralization={args.neutralization}  decay={args.decay}  truncation={args.truncation}")
     print("=" * 66)
-    for key in "ABCDEF":
+    for key in "ABCDEFG":
         if key in args.families.upper():
             print(f"  家族 {key}: {FAMILY_NAMES[key]}")
     print()
@@ -340,6 +344,27 @@ def main():
                     continue
                 data = r.json() if r.status_code == 200 and r.text.strip() else {}
                 status = data.get("status", "")
+                elapsed = time.time() - job["started"]
+
+                # —— 诊断日志:状态变化立即打,否则每 60s 心跳一次 ——
+                # 目的:看清 SIM_TIMEOUT 到底花在 QUEUED(平台堵)还是 RUNNING(算子贵)。
+                # 两者区别后续调参方向完全不同,所以这个可见性很值。
+                last_status = job.get("_last_status", "(初始)")
+                last_heartbeat = job.get("_last_heartbeat", 0.0)
+                now = time.time()
+                prog = data.get("progress")
+                prog_str = f"  progress={prog:.2f}" if isinstance(prog, (int, float)) else ""
+                tag = f"[{job['cand']['family']}/{job['cand']['fingerprint']}]"
+                if status != last_status:
+                    print(f"    · {tag} 状态 {last_status} → "
+                          f"{status or '(空响应)'}  已跑 {elapsed:.0f}s{prog_str}")
+                    job["_last_status"] = status
+                    job["_last_heartbeat"] = now
+                elif now - last_heartbeat >= 60:
+                    print(f"    · {tag} status={status or '(空)'}"
+                          f"  已跑 {elapsed:.0f}s{prog_str}")
+                    job["_last_heartbeat"] = now
+
                 if status == "COMPLETE":
                     inflight.remove(job)
                     stats["complete"] += 1
