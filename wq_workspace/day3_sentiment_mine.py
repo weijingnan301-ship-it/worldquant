@@ -29,6 +29,15 @@ import sys
 import time
 from pathlib import Path
 
+import requests
+from requests.adapters import HTTPAdapter
+
+try:
+    # urllib3 v2
+    from urllib3.util.retry import Retry
+except ImportError:  # pragma: no cover
+    from urllib3.util import Retry  # type: ignore
+
 # —— 路径处理:把 skill 的 scripts/ 塞进 sys.path,复用 wq_common ——
 HERE = Path(__file__).resolve().parent                     # wq_workspace/
 PROJECT = HERE.parent                                      # worldquant/
@@ -44,7 +53,7 @@ from wq_common import (                                    # noqa: E402
     MAX_CONCURRENCY,
     POLL_INTERVAL,
     SHARPE_MIN,
-    BrainSession,
+    BrainSession as _BaseBrainSession,
     alpha_failed_checks,
     append_jsonl,
     ensure_workspace,
@@ -52,6 +61,68 @@ from wq_common import (                                    # noqa: E402
     load_tried,
     mark_tried,
 )
+
+
+# ---------------------------------------------------------------------------
+# 跨境链路加固(2026-12-09 加,SSL UNEXPECTED_EOF 是 GFW 侧的常见故障签名)
+#
+# 原版 wq_common.BrainSession 只处理 429/401 这类 HTTP 状态码,不处理网络异常本身
+# (ConnectionError / ReadTimeout / SSLError / ChunkedEncodingError 等)。
+# 对我这种 163.com → api.worldquantbrain.com 的跨太平洋路径,这些异常会把整轮
+# mining 直接杀掉,还会白白烧掉 inflight 里已经 mark_tried 的候选。
+#
+# 这里不去碰 .claude/skills/ 里的 upstream 源码(那是只读 cache),改成本地加固:
+#   1. requests.Session 挂一个 Retry 适配器,TCP/TLS 层的重试平台自己扛掉
+#   2. 外层包一次 RequestException 捕获,指数退避、有上限、不吞无限
+#   3. 超时拆成 (connect=15, read=120)——短 connect 贴近真实握手时间,长 read 容忍
+#      /simulations 返回体生成慢
+# ---------------------------------------------------------------------------
+
+_REQ_TIMEOUT = (15, 120)       # (connect, read) 秒
+_NET_RETRY_MAX = 6             # 网络异常最多重试次数
+_NET_RETRY_CAP = 60.0          # 单次退避上限(秒)
+
+
+class BrainSession(_BaseBrainSession):
+    """BaseBrainSession + Retry 适配器 + 网络异常退避。
+
+    平台礼仪红线(POLL_INTERVAL / MAX_CONCURRENCY / 429 Retry-After)
+    由父类继续负责,这里只在**它外面**再套一层网络级韧性。
+    """
+
+    def __init__(self):
+        super().__init__()
+        retry = Retry(
+            total=5,
+            connect=5,
+            read=5,
+            backoff_factor=2.0,                    # 1s, 2s, 4s, 8s, 16s …
+            status_forcelist=[502, 503, 504],      # 429 仍交给父类按 Retry-After 处理
+            allowed_methods=frozenset(["GET", "POST"]),
+            raise_on_status=False,
+        )
+        adapter = HTTPAdapter(
+            max_retries=retry,
+            pool_connections=4,
+            pool_maxsize=4,
+        )
+        self.sess.mount("https://", adapter)
+        self.sess.mount("http://", adapter)
+
+    def request(self, method, url, **kw):
+        kw.setdefault("timeout", _REQ_TIMEOUT)
+        net_retry_left = _NET_RETRY_MAX
+        while True:
+            try:
+                return super().request(method, url, **kw)
+            except requests.RequestException as e:
+                if net_retry_left <= 0:
+                    raise
+                wait = min(_NET_RETRY_CAP, 2.0 ** (_NET_RETRY_MAX - net_retry_left))
+                print(f"  [网络抖动] {type(e).__name__}: {str(e)[:120]}"
+                      f" —— {wait:.0f}s 后重试(剩 {net_retry_left} 次)")
+                time.sleep(wait)
+                net_retry_left -= 1
 from day3_sentiment_formulas import (                      # noqa: E402
     FAMILY_NAMES,
     enumerate_candidates,
@@ -234,8 +305,13 @@ def main():
                 c = queue.pop(0)
                 print(f"\n[启动 {stats['launched'] + 1}/{len(todo)}] [{c.family}] {c.expression}")
                 mark_tried(c.expression)   # 启动即记 tried,中断也不重复烧配额
-                loc = launch_sim(bs, c.expression, arsenal,
-                                 args.neutralization, universe, args.decay, args.truncation)
+                try:
+                    loc = launch_sim(bs, c.expression, arsenal,
+                                     args.neutralization, universe, args.decay, args.truncation)
+                except requests.RequestException as e:
+                    # 已过 6 次重试仍失败 —— 这一条认栽,但不要连带杀掉其他 inflight
+                    print(f"  [提交网络失败] {type(e).__name__}: {str(e)[:120]}")
+                    loc = None
                 stats["launched"] += 1
                 if loc:
                     inflight.append({"cand": c.to_dict(), "loc": loc, "started": time.time()})
@@ -248,7 +324,20 @@ def main():
             time.sleep(POLL_INTERVAL)
 
             for job in inflight[:]:
-                r = bs.get(job["loc"])
+                # 轮询单发失败不要把这一单的 inflight 槽释放掉 —— 让下一拍再问一次。
+                # 只有 SIM_TIMEOUT 到了才真正放弃。
+                try:
+                    r = bs.get(job["loc"])
+                except requests.RequestException as e:
+                    if time.time() - job["started"] > SIM_TIMEOUT:
+                        inflight.remove(job)
+                        stats["failed"] += 1
+                        print(f"  [超时放弃] {job['cand']['expression']}"
+                              f"(>{SIM_TIMEOUT}s,最后一次报错:{type(e).__name__})")
+                    else:
+                        print(f"  [轮询失败,保留 inflight 下拍再试] "
+                              f"{type(e).__name__}: {str(e)[:100]}")
+                    continue
                 data = r.json() if r.status_code == 200 and r.text.strip() else {}
                 status = data.get("status", "")
                 if status == "COMPLETE":
