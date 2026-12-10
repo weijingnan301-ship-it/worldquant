@@ -1402,6 +1402,225 @@ def family_X(available: set) -> list[Candidate]:
 
 
 # ---------------------------------------------------------------------------
+# 家族 Y —— 经营租赁信号调参(X4b 破局者,Sharpe 0.90 / Turnover 0.0198 / Fitness 0.50)
+#
+# 基准(来自 day3_sentiment_results.jsonl,alpha=kqvZa0Wk,universe=TOP1000):
+#   group_rank(operating_leases_minimum_payments_due_year2 / assets, industry)
+#   Sharpe=0.90  Fitness=0.50  Turnover=0.0198  本地 verdict=DROP(Sharpe<1.25)
+#
+# 低换手是硬优点,但 Fitness 0.50 离 1.2 目标还远,Sharpe 0.90 离 1.5 也还差一截 ——
+# 这批调参是"结构性探索",不是"稳过",大概率仍需再迭代。5 条变种覆盖三个维度:
+#   - 分母替换(assets → cap / sales):换一种"规模"口径,测试是否对 beta/估值更敏感
+#   - 极性反转:若真实机制是"长租赁负债占比越高,规避负债炸弹的股票反而更安全",
+#     则应为正号;当前 +group_rank 已经是"负债占比高→排序高→做多"的方向,
+#     反转测试空方向是否更吻合"负债地雷"原始假设(负债高做空)
+#   - universe 切换(TOP3000 / TOP500):与分母/符号变种正交,
+#     **用 --pick 对基准表达式本身重跑**,不生成新表达式(见下方运行命令)
+# ---------------------------------------------------------------------------
+
+def family_Y(available: set) -> list[Candidate]:
+    name = "经营租赁信号调参 Y(X4b 衍生:分母替换 + 极性反转)"
+    need = {
+        "Y_cap": ["operating_leases_minimum_payments_due_year2", "cap"],
+        "Y_sales": ["operating_leases_minimum_payments_due_year2", "sales"],
+        "Y_sign": ["operating_leases_minimum_payments_due_year2", "assets"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "Y", name, params))
+
+    if ok["Y_cap"]:
+        add("group_rank(operating_leases_minimum_payments_due_year2 / cap, industry)",
+            logic="X4_variant", variant="denom_cap", base_fingerprint="a0c7bbc4cda7")
+    if ok["Y_sales"]:
+        add("group_rank(operating_leases_minimum_payments_due_year2 / sales, industry)",
+            logic="X4_variant", variant="denom_sales", base_fingerprint="a0c7bbc4cda7")
+    if ok["Y_sign"]:
+        add("-group_rank(operating_leases_minimum_payments_due_year2 / assets, industry)",
+            logic="X4_variant", variant="sign_flip", base_fingerprint="a0c7bbc4cda7")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 Z —— 王牌变种(今天已提交、平台实测 Sharpe 2.16 / Fitness 1.65 的种子的参数增强)
+#
+# 原式(未在本脚本的 tried.txt / day3_sentiment_results.jsonl 中找到记录,
+# 是用户在 WQ 平台直接实测报回的数字,本脚本无法本地复核这两个指标 —— 这批变种
+# 都是相对"用户报告的基准"做结构调整,不是相对本地可验证的历史记录):
+#   if_else(rank(ts_mean(vec_avg(nws12_afterhsz_sl), 20)) > 0.5,
+#           group_rank(ts_rank(operating_income/cap, 126), industry), 0)
+#
+#   Z1 极端分布   : signed_power(原式, 2) —— 整条表达式外包平方(保留符号),
+#                   把仓位往两端挤,期望拉 Sharpe/Fitness,代价是可能推高 turnover
+#   Z2 抗极值截断 : winsorize(原式, std=3) —— 比默认 std=4 更严,砍掉尾部极端仓位
+#   Z3 情绪换源   : 新闻情绪 nws12_afterhsz_sl → 社交情绪向量 scl12_sentvec,
+#                   门控逻辑不变,只换触发信号的数据源
+#   Z4 双层过滤   : 在新闻情绪门之后再叠一层 trade_when(ts_rank(volume,20)>0.5, ...),
+#                   只有"新闻情绪高 且 成交量活跃"两条都满足才持仓,否则 0
+#   Z5 换池验证   : 原式一字不改,只用于在 --universe TOP3000 下重新走一遍本脚本的
+#                   回测+评估+落盘流程(原式此前没经过这条 pipeline,这里是它在
+#                   本脚本里的首次记录,因此走正常 tried.txt 去重不会被当成重复跳过)
+# ---------------------------------------------------------------------------
+
+_Z_BASE = ("if_else(rank(ts_mean(vec_avg(nws12_afterhsz_sl), 20)) > 0.5, "
+           "group_rank(ts_rank(operating_income/cap, 126), industry), 0)")
+
+
+def family_Z(available: set) -> list[Candidate]:
+    name = "王牌变种 Z(signed_power/winsorize/情绪换源/双层过滤/换池验证)"
+    need = {
+        "Z_core": ["nws12_afterhsz_sl", "operating_income", "cap"],
+        "Z3": ["scl12_sentvec", "operating_income", "cap"],
+        "Z4": ["nws12_afterhsz_sl", "operating_income", "cap", "volume"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "Z", name, params))
+
+    if ok["Z_core"]:
+        add(f"signed_power({_Z_BASE}, 2)",
+            logic="Z1", variant="signed_power_2", source_note="unverified_locally")
+        add(f"winsorize({_Z_BASE}, std=3)",
+            logic="Z2", variant="winsorize_std3", source_note="unverified_locally")
+        add(_Z_BASE,
+            logic="Z5", variant="universe_top3000_check", source_note="unverified_locally")
+    if ok["Z3"]:
+        add("if_else(rank(ts_mean(vec_avg(scl12_sentvec), 20)) > 0.5, "
+            "group_rank(ts_rank(operating_income/cap, 126), industry), 0)",
+            logic="Z3", variant="sentiment_source_swap", source_note="unverified_locally")
+    if ok["Z4"]:
+        add("if_else(rank(ts_mean(vec_avg(nws12_afterhsz_sl), 20)) > 0.5, "
+            "trade_when(ts_rank(volume, 20) > 0.5, "
+            "group_rank(ts_rank(operating_income/cap, 126), industry), 0), 0)",
+            logic="Z4", variant="double_gate_volume", source_note="unverified_locally")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 V —— "Good 骨架"衍生(用户观察到的一条平台 Good 评级因子的结构仿制)
+#
+# 原式(用户从平台上看到的 Good 因子,本脚本同样无法本地复核其平台评级):
+#   rank(-(((close - low) - (high - close)) / (high - low)))
+#     * rank(volume / ts_mean(volume, 20))
+#     + 0.50 * group_rank(ts_rank(earnings_per_share_average / close, 252), subindustry)
+#   即「CLV 反转 × 量能过滤 + 0.5×长线估值(EP ts_rank 252)」。
+#
+# 每条变种只动一个自由度,方便事后归因是哪个零件在起作用,而不是把换子+换权重
+# 混在一条表达式里猜:
+#   V1 CLV → 短期反转 ts_delta(close,5)   (保留量能 + EP,权重 0.5)
+#   V2 CLV → 短期反转 returns              (保留量能 + EP,权重 0.5)
+#   V3 EP/close → operating_income/cap    (保留 CLV + 量能,权重 0.5,昨天挖到的口径)
+#   V4 EP/close → ebitda/enterprise_value (保留 CLV + 量能,权重 0.5,另一个估值口径)
+#   V5 权重 0.50 → 0.30                    (结构不变,只压估值项权重)
+#   V6 权重 0.50 → 0.70                    (结构不变,只拉高估值项权重)
+#
+# 注:(high-low) 做分母,若某票当天 high==low(极端停牌/无波动)会产生除零/NaN,
+# 这是原始骨架自带的风险,不是本家族引入的新问题。
+# ---------------------------------------------------------------------------
+
+_V_CLV = "rank(-(((close - low) - (high - close)) / (high - low)))"
+_V_VOL = "rank(volume / ts_mean(volume, 20))"
+_V_EP = "group_rank(ts_rank(earnings_per_share_average / close, 252), subindustry)"
+_V_OI = "group_rank(ts_rank(operating_income / cap, 252), subindustry)"
+_V_EBITDA_EV = "group_rank(ts_rank(ebitda / enterprise_value, 252), subindustry)"
+_V_REV_TSDELTA = "-rank(ts_delta(close, 5))"
+_V_REV_RETURNS = "-rank(returns)"
+
+
+def family_V(available: set) -> list[Candidate]:
+    name = "Good 骨架衍生 V(反转换子 / 估值换口径 / 权重 0.3-0.7)"
+    need = {
+        "core": ["close", "low", "high", "volume", "earnings_per_share_average"],
+        "oi": ["operating_income", "cap"],
+        "ebitda_ev": ["ebitda", "enterprise_value"],
+        "returns": ["returns"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "V", name, params))
+
+    if ok["core"]:
+        if ok["returns"]:
+            add(f"{_V_REV_TSDELTA} * {_V_VOL} + 0.50 * {_V_EP}",
+                logic="V1", variant="clv_to_tsdelta5")
+            add(f"{_V_REV_RETURNS} * {_V_VOL} + 0.50 * {_V_EP}",
+                logic="V2", variant="clv_to_returns")
+        if ok["oi"]:
+            add(f"{_V_CLV} * {_V_VOL} + 0.50 * {_V_OI}",
+                logic="V3", variant="ep_to_oi_cap")
+        if ok["ebitda_ev"]:
+            add(f"{_V_CLV} * {_V_VOL} + 0.50 * {_V_EBITDA_EV}",
+                logic="V4", variant="ep_to_ebitda_ev")
+        add(f"{_V_CLV} * {_V_VOL} + 0.30 * {_V_EP}",
+            logic="V5", variant="weight_0.30")
+        add(f"{_V_CLV} * {_V_VOL} + 0.70 * {_V_EP}",
+            logic="V6", variant="weight_0.70")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 O —— 结构性新骨架(放弃 CLV×量能,Family V 全军 vs 已 ACTIVE 的 wp3Mg1Wv 撞车后的重建)
+#
+# 诊断回顾:wp3Mg1Wv(已 ACTIVE,Sharpe 2.27)本身就是
+#   rank(-(((close-low)-(high-close))/(high-low))) * rank(volume/ts_mean(volume,20)) * ...
+#   Family V 只在这条骨架上调权重/换估值分母,对 ACTIVE 相关 0.72~0.95,全部会在平台挂
+#   SELF_CORRELATION。这次不保留 CLV 或量能过滤任何一部分,换四条结构不同的左半边:
+#
+#   O1 纯量价均值回归   : -rank(ts_delta(close, 20))                         (20日超买/超卖)
+#   O2 均线偏离反转     : -group_rank(close/ts_mean(close,60) - 1, industry) (偏离60日均线)
+#   O3a 事件门控(新闻)  : trade_when(新闻情绪>0.5, 估值因子, 0) —— 不含任何反转项
+#   O3b 事件门控(期权)  : trade_when(call IV 分位>0.5, 估值因子, 0) —— 用 IV 当开关
+#   O4a 算子替换         : O1 骨架,ts_rank(估值,252) 换成 ts_zscore(估值,252)
+#   O4b 非线性整形       : O1 骨架整体套 signed_power(..., 2)
+#
+# O4a/O4b 固定搭配 O1 的反转项,只变一个自由度,方便事后归因;若 O1 本身就撞车,
+# O4 系自然也撞,到时候换 O2 的反转项重做 O4 即可。
+# ---------------------------------------------------------------------------
+
+_O_VALUE_EP = "group_rank(ts_rank(earnings_per_share_average / close, 252), subindustry)"
+_O_VALUE_EP_ZSCORE = "group_rank(ts_zscore(earnings_per_share_average / close, 252), subindustry)"
+_O_LEFT_TSDELTA20 = "-rank(ts_delta(close, 20))"
+_O_LEFT_MA60 = "-group_rank(close / ts_mean(close, 60) - 1, industry)"
+
+
+def family_O(available: set) -> list[Candidate]:
+    name = "结构性新骨架 O(弃 CLV×量能:纯反转/均线偏离/事件门控/算子替换)"
+    need = {
+        "core": ["close", "earnings_per_share_average"],
+        "news": ["nws12_afterhsz_sl"],
+        "option": ["implied_volatility_call_120"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "O", name, params))
+
+    if ok["core"]:
+        add(f"{_O_LEFT_TSDELTA20} + 0.50 * {_O_VALUE_EP}",
+            logic="O1", variant="mean_reversion_20d")
+        add(f"{_O_LEFT_MA60} + 0.50 * {_O_VALUE_EP}",
+            logic="O2", variant="ma60_deviation")
+        add(f"{_O_LEFT_TSDELTA20} + 0.50 * {_O_VALUE_EP_ZSCORE}",
+            logic="O4a", variant="tsrank_to_tszscore")
+        add(f"signed_power({_O_LEFT_TSDELTA20} + 0.50 * {_O_VALUE_EP}, 2)",
+            logic="O4b", variant="signed_power_reshape")
+    if ok["core"] and ok["news"]:
+        add(f"trade_when(rank(ts_mean(vec_avg(nws12_afterhsz_sl), 20)) > 0.5, {_O_VALUE_EP}, 0)",
+            logic="O3a", variant="gate_news_sentiment")
+    if ok["core"] and ok["option"]:
+        add(f"trade_when(rank(implied_volatility_call_120) > 0.5, {_O_VALUE_EP}, 0)",
+            logic="O3b", variant="gate_option_iv")
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 入口:枚举 + 去重
 # ---------------------------------------------------------------------------
 
@@ -1427,6 +1646,10 @@ FAMILIES = {
     "U": family_U,
     "W": family_W,
     "X": family_X,
+    "Y": family_Y,
+    "Z": family_Z,
+    "V": family_V,
+    "O": family_O,
 }
 
 FAMILY_NAMES = {
@@ -1451,10 +1674,14 @@ FAMILY_NAMES = {
     "U": "H5 调参:**2019 regime 修复**  (regime / trend / asym L-S / cap)",
     "W": "分析师金矿(analyst4×fundamental2:盈利修正/超预期/现金流/分析师×散户)",
     "X": "冷门财务异象(应计/资产扩张/股权稀释/递延税款+经营租赁)",
+    "Y": "经营租赁信号调参(X4b 衍生:分母替换 cap/sales + 极性反转)",
+    "Z": "王牌变种(今日 Sharpe 2.16/Fitness 1.65 种子的参数增强)",
+    "V": "Good 骨架衍生(CLV反转×量能×EP估值 骨架的 6 个单变量变种)",
+    "O": "结构性新骨架(弃 CLV×量能:纯反转/均线偏离/事件门控/算子替换)",
 }
 
 # 全家族字符串 —— enumerate、CLI、miner 共用。O 和 S 跳过(S 预留给 Q+R 组合路线)。
-ALL_FAMILIES = "ABCDEFGHIJKLMNPQRTUWX"
+ALL_FAMILIES = "ABCDEFGHIJKLMNPQRTUWXYZVO"
 
 
 def enumerate_candidates(arsenal: dict, families: str | None = None) -> list[Candidate]:

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Probe a specific alpha on WorldQuant BRAIN to understand why it can't be submitted."""
 import sys, json
-sys.path.insert(0, "/sessions/festive-optimistic-feynman480122/mnt/worldquant/.claude/skills/wq-challenge-gold-week/scripts")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / ".claude/skills/wq-challenge-gold-week/scripts"))
 from wq_common import BrainSession, get_alpha, BASE, alpha_failed_checks
 
 ALPHA_ID = sys.argv[1] if len(sys.argv) > 1 else "gJXP9mz0"

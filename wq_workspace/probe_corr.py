@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compute max |corr| between gJXP9mz0 and all ACTIVE alphas on the account."""
 import sys
-sys.path.insert(0, "/sessions/festive-optimistic-feynman480122/mnt/worldquant/.claude/skills/wq-challenge-gold-week/scripts")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / ".claude/skills/wq-challenge-gold-week/scripts"))
 from wq_common import BrainSession, BASE, paginate, get_daily_returns, pearson
 
 TARGET = "gJXP9mz0"

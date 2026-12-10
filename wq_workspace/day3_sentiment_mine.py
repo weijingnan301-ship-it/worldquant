@@ -278,6 +278,12 @@ def main():
 
     # —— 枚举候选 + 跨次运行去重 ——
     cands = enumerate_candidates(arsenal, args.families)
+    if args.pick:
+        wanted = {fp.strip() for fp in args.pick.split(",") if fp.strip()}
+        cands = [c for c in cands if c.fingerprint in wanted]
+        missing = wanted - {c.fingerprint for c in cands}
+        if missing:
+            print(f"[警告] --pick 指定的 fingerprint 未匹配到候选(可能拼错或不在 -f 指定的家族里):{missing}")
     tried = load_tried()
     if args.force:
         fresh = list(cands)
