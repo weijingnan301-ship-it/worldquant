@@ -1,0 +1,560 @@
+field_id,description,dataset,category,coverage
+actual_eps_value_quarterly,Earnings Per Share (Income Statement/Per Share) (Actual),analyst4,analyst,1.0
+actual_sales_value_quarterly,Sales - Value in financial services income statement (in millions),analyst4,analyst,1.0
+actuals_value_currency_code,Pricing Currency where the security trades,analyst4,analyst,1.0
+anl4_afv4_eps_high,Earnings per share - The highest estimation,analyst4,analyst,1.0
+anl4_afv4_eps_low,Earnings per share - The lowest estimation for annual frequency,analyst4,analyst,1.0
+anl4_afv4_eps_mean,Earnings per share - mean of estimations for annual frequency,analyst4,analyst,1.0
+anl4_afv4_eps_number,Earnings per share - number of estimations for annual frequency,analyst4,analyst,1.0
+anl4_afv4_median_eps,Earnings per share - median of estimations,analyst4,analyst,1.0
+anl4_detailltv4_est,Long term estimation value,analyst4,analyst,1.0
+anl4_detailltv4_preest,The previous estimation of financial item,analyst4,analyst,1.0
+anl4_detailrecv4_est,Estimation value for recommendation detail,analyst4,analyst,1.0
+anl4_dez1basicafv4_est,Estimation value,analyst4,analyst,1.0
+anl4_dez1basicafv4_preest,The previous estimation of finanicial item,analyst4,analyst,1.0
+anl4_dez1basicqfv4_est,Estimation value,analyst4,analyst,1.0
+anl4_dez1basicqfv4_preest,The previous estimation of finanicial item,analyst4,analyst,1.0
+anl4_epsa_flag,Earnings per share adjusted by excluding extraordinary items and stock option expenses - forecast type (revision/new/...),analyst4,analyst,1.0
+anl4_ffo_flag,Funds from Operation - forecast type (revision/new/...),analyst4,analyst,1.0
+anl4_fs_actuals_advanced_af_nd_currency,Pricing currency in which the security trades,analyst4,analyst,1.0
+anl4_fs_detail_estimates_basic_af_v4_nd_currency,Home currency of the instrument,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_bvps_maxguidance,Book value per share - maximum guidance value for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_bvps_minguidance,Minimum annual guidance value for Book Value Per Share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_capex_maxguidance,Maximum guidance value for capital expenditures on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_capex_minguidance,Minimum guidance value for capital expenditures on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cff_maxguidance,Maximum annual guidance value for Cash Flow From Financing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cff_minguidance,Minimum annual guidance value for Cash Flow From Financing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cfi_maxguidance,Maximum annual guidance value for Cash Flow from Investing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cfi_minguidance,Minimum annual guidance value for Cash Flow From Investing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cfo_maxguidance,Maximum guidance value for Cash Flow from Operations on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_cfo_minguidance,Minimum guidance value for cash flow from operations on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_currency,Pricing currency where the security trades for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_custom_eps_maxguidance,Maximum guidance value for custom earnings per share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_custom_eps_minguidance,Customized earnings per share - minimum guidance value for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ebit_maxguidance,Maximum annual guidance value for Earnings Before Interest and Taxes (EBIT),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ebit_minguidance,Minimum guidance value for Earnings Before Interest and Taxes (EBIT) on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ebitda_maxguidance,Maximum guidance value for EBITDA on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ebitda_minguidance,Minimum annual guidance value for EBITDA,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_epsa_maxguidance,The maximum guidance value for adjusted earnings per share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_epsa_minguidance,Minimum guidance value for adjusted earnings per share excluding extraordinary items and stock option expenses on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_epsr_maxguidance,Maximum guidance value for reported earnings per share (EPSR) for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_epsr_minguidance,Reported Earnings per Share minimum guidance value for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_fcf_maxguidance,The maximum guidance value for Free Cash Flow on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_fcf_minguidance,Minimum annual guidance value for Free Cash Flow,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_fcfps_maxguidance,Maximum annual guidance value for Free Cash Flow per Share (FCFPS),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_fcfps_minguidance,Minimum annual guidance value for Free Cash Flow per Share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ffo_maxguidance,Maximum guidance value for Funds from Operations on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ffo_minguidance,Minimum annual guidance value for Funds From Operations,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ffoa_maxguidance,Adjusted funds from operations - maximum guidance value for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ffoa_minguidance,Adjusted funds from operation - minimum guidance for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_grossincome_maxguidance,Maximum guidance value for gross income on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_grossincome_minguidance,Minimum guidance value for Gross Income on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netdebt_maxguidance,Maximum annual guidance value for Net Debt on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netdebt_minguidance,Minimum annual guidance value for Net Debt,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netprofit_maxguidance,The maximum guidance value for net profit on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netprofit_minguidance,Minimum guidance value for Net Profit on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netprofita_maxguidance,Maximum annual guidance value for adjusted net profit,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_netprofita_minguidance,Minimum annual guidance value for adjusted net profit,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ptp_maxguidance,Maximum annual guidance value for Pretax income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ptp_minguidance,Minimum guidance value for pretax income on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ptpr_maxguidance,Maximum annual guidance value for reported pretax income (PTPR),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_ptpr_minguidance,Reported Pretax income - minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_rd_exp_maxguidance,Maximum guidance value for Research and Development Expense on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_rd_exp_minguidance,Minimum guidance value for Research & Development Expense on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_sga_maxguidance,"The maximum guidance value for Selling, General & Administrative Expense",analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_sga_minguidance,"Minimum guidance value for Selling, General & Administrative Expense on an annual basis",analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_sh_equity_maxguidance,Maximum annual guidance value for Shareholder's Equity,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_sh_equity_minguidance,Minimum guidance value for Shareholder’s Equity,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_shr_maxguidance,Maximum guidance value for Shares,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_shr_minguidance,Minimum guidance for shares on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_shrb_maxguidance,Maximum guidance value for Shares Basic for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_shrb_minguidance,Minimum annual guidance value for Basic Shares (SHRB),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_soe_maxguidance,Stock option expense - maximum guidance value for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_soe_minguidance,Minimum guidance value for stock option expense on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_tbvps_maxguidance,Maximum annual guidance value for Tangible Book Value per Share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_tbvps_minguidance,Minimum annual guidance value for Tangible Book Value per Share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_totassets_maxguidance,Maximum guidance value for total assets on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_totassets_minguidance,Minimum annual guidance value for Total Assets,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_totgw_maxguidance,Maximum guidance value for total goodwill on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_af_nd_totgw_minguidance,Minimum guidance value for Total Goodwill,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_bvps_maxguidance,Book Value Per Share – maximum guidance value among forecasts,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_bvps_minguidance,Minimum guidance value for Book Value per Share (BVPS),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_capex_maxguidance,Maximum guidance value for capital expenditures (CAPEX),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_capex_minguidance,Minimum guidance value for Capital Expenditures,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cff_maxguidance,Cash Flow from Financing maximum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cff_minguidance,Minimum guidance value for Cash Flow From Financing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cfi_maxguidance,Maximum guidance value for Cash Flow from Investing,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cfi_minguidance,Cash Flow from Investing minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cfo_maxguidance,Maximum guidance value for Cash Flow from Operations,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_cfo_minguidance,Minimum guidance value for Cash Flow from Operations,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_custom_eps_maxguidance,Custom Earnings per share - the highest guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_custom_eps_minguidance,Custom Earnings per share - Minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ebit_maxguidance,Maximum guidance value for EBIT,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ebit_minguidance,Minimum guidance value for Earnings Before Interest and Taxes (EBIT),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ebitda_maxguidance,Maximum guidance value for EBITDA,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ebitda_minguidance,"Minimum guidance value for EBITDA (Earnings before interest, taxes, depreciation and amortization)",analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_epsa_maxguidance,The maximum guidance value for adjusted earnings per share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_epsa_minguidance,Minimum guidance value for adjusted EPS (excluding extraordinary items and stock option expenses),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_epsr_maxguidance,Maximum guidance value for reported EPS,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_epsr_minguidance,Minimum guidance value for reported EPS,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_fcf_maxguidance,Maximum guidance value for Free Cash Flow,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_fcf_minguidance,Minimum guidance value for Free Cash Flow,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_fcfps_maxguidance,The maximum guidance value for free cash flow per share,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_fcfps_minguidance,Free cash flow per share minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ffo_maxguidance,Maximum guidance value for Funds from Operation,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ffo_minguidance,Funds from operation - minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ffoa_maxguidance,Adjusted funds from operation - maximum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ffoa_minguidance,Minimum guidance value for Adjusted funds from operation,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_grossincome_maxguidance,Maximum guidance value for Gross Income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_grossincome_minguidance,Minimum guidance value for Gross Income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netdebt_maxguidance,Maximum guidance value for Net Debt,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netdebt_minguidance,Minimum guidance value for Net Debt,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netprofit_maxguidance,Maximum guidance value for Net Profit,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netprofit_minguidance,Net profit minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netprofita_maxguidance,Maximum guidance value for Adjusted net income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_netprofita_minguidance,Minimum guidance value for adjusted net income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ptp_maxguidance,Maximum guidance value for pretax income (PTP),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ptp_minguidance,Minimum guidance value for Pretax income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ptpr_maxguidance,Maximum guidance value for Reported Pretax Income,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_ptpr_minguidance,Minimum guidance value for reported pretax income (PTPR),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_rd_exp_maxguidance,Maximum guidance value for Research and Development expense,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_rd_exp_minguidance,Minimum guidance value for Research and Development Expense,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_sga_maxguidance,Maximum guidance value for SG&A expenses,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_sga_minguidance,"Selling, General and Administrative Expense - minimum guidance value",analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_sh_equity_maxguidance,Maximum guidance value for Total Shareholders’ Equity,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_sh_equity_minguidance,Minimum guidance value for Shareholders' Equity,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_shr_maxguidance,The maximum guidance for Shares,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_shr_minguidance,Minimum guidance value for Shares,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_shrb_maxguidance,Maximum guidance value for basic shares (SHRB),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_shrb_minguidance,Minimum guidance value for Shares Basic,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_soe_maxguidance,Maximum guidance value for stock option expense (SOE),analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_soe_minguidance,Stock option expense - minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_tbvps_maxguidance,Tangible Book Value per Share maximum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_tbvps_minguidance,Tangible Book Value per Share - minimum guidance value,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_totassets_maxguidance,Maximum guidance value for Total Assets,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_totassets_minguidance,Minimum guidance value for Total Assets,analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_totgw_maxguidance,"Maximum guidance value for Total Goodwill, i.e., the upper bound of the provided guidance range",analyst4,analyst,1.0
+anl4_fs_guidances_advanced_qf_nd_totgw_minguidance,Minimum guidance value for Total Goodwill,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_cfps_maxguidance,Maximum guidance value for Cash Flow Per Share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_cfps_minguidance,Minimum guidance value for Cash Flow Per Share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_div_maxguidance,Maximum guidance value for Dividend per share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_div_minguidance,Minimum guidance value for Dividend per share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_eps_maxguidance,Maximum guidance value for Earnings Per Share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_eps_minguidance,Minimum guidance value for Earnings Per Share on an annual basis,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_sales_maxguidance,Maximum guidance value for annual sales,analyst4,analyst,1.0
+anl4_fs_guidances_basic_af_nd_sales_minguidance,Minimum sales guidance for the annual period,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_cfps_maxguidance,Upper bound of the company’s Cash Flow Per Share guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_cfps_minguidance,Lower bound of the company’s Cash Flow Per Share guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_div_maxguidance,Upper bound of the company’s Dividend per share guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_div_minguidance,Lower bound of the company’s Dividend per share guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_eps_maxguidance,Upper bound of the company’s EPS guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_eps_minguidance,Lower bound of the company’s EPS guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_sales_maxguidance,Upper bound of the company’s Sales guidance range,analyst4,analyst,1.0
+anl4_fs_guidances_basic_qf_nd_sales_minguidance,Lower bound of the company’s Sales guidance range,analyst4,analyst,1.0
+anl4_netprofit_value,Net profit- announced financial value,analyst4,analyst,1.0
+anl4_qfv4_eps_high,Earnings per share - The highest estimation,analyst4,analyst,1.0
+anl4_qfv4_eps_low,Earnings per share - The lowest estimation,analyst4,analyst,1.0
+anl4_qfv4_eps_mean,Earnings per share - mean of estimations,analyst4,analyst,1.0
+anl4_qfv4_eps_number,Earnings per share - number of estimations,analyst4,analyst,1.0
+anl4_qfv4_median_eps,Earnings per share - median of estimations,analyst4,analyst,1.0
+basic_shares_max_guidance_qtr,The maximum guidance value for Basic Shares.,analyst4,analyst,1.0
+book_value_per_share_min_guidance_qtr,Book value per share - minimum guidance value,analyst4,analyst,1.0
+capital_expenditure_max_guidance_qtr,The maximum guidance value for Capital Expenditures,analyst4,analyst,1.0
+cash_flow_financing_max_guidance,Cash Flow From Financing - Maximum guidance value provided annually,analyst4,analyst,1.0
+cash_flow_operations_min_guidance,Minimum guidance value for Cash Flow from Operations on an annual basis.,analyst4,analyst,1.0
+cashflow_per_share_max_guidance,The maximum guidance value for Cash Flow Per Share on an annual basis.,analyst4,analyst,1.0
+cashflow_per_share_max_guidance_quarterly,The maximum guidance value for Cash Flow Per Share.,analyst4,analyst,1.0
+cashflow_per_share_min_guidance,Cash Flow Per Share - Minimum guidance value for the annual period,analyst4,analyst,1.0
+cashflow_per_share_min_guidance_quarterly,Minimum guidance value for Cash Flow Per Share,analyst4,analyst,1.0
+dividend_max_guidance_quarterly,Maximum guidance value for Dividend per share,analyst4,analyst,1.0
+dividend_max_guidance_value,The maximum guidance value for Dividend per share on an annual basis.,analyst4,analyst,1.0
+dividend_min_guidance_quarterly,Minimum guidance value for Dividend per share,analyst4,analyst,1.0
+dividend_min_guidance_value,Minimum guidance value for Dividend per share on an annual basis,analyst4,analyst,1.0
+earnings_per_share_average,Earnings per share - mean of estimations,analyst4,analyst,1.0
+earnings_per_share_estimate_count,Earnings per share - number of estimations,analyst4,analyst,1.0
+earnings_per_share_max_guidance,The maximum guidance value for Earnings Per Share on an annual basis.,analyst4,analyst,1.0
+earnings_per_share_maximum,Earnings per share - The highest estimation,analyst4,analyst,1.0
+earnings_per_share_median_value,Earnings per share - median of estimations,analyst4,analyst,1.0
+earnings_per_share_min_guidance,Minimum guidance value for Earnings Per Share on an annual basis.,analyst4,analyst,1.0
+earnings_per_share_minimum,Earnings per share - The lowest estimation,analyst4,analyst,1.0
+eps_adjusted_min_guidance_qtr,Minimum guidance value for adjusted Earnings per share excluding extraordinary items and stock option expenses.,analyst4,analyst,1.0
+eps_adjusted_min_guidance_value,The minimum guidance value for adjusted earnings per share excluding extraordinary items and stock option expenses on an annual basis.,analyst4,analyst,1.0
+eps_max_guidance_quarterly,The maximum guidance value for Earnings Per Share.,analyst4,analyst,1.0
+eps_min_guidance_quarterly,Minimum guidance value for Earnings per Share,analyst4,analyst,1.0
+eps_reported_min_guidance_qtr,Reported Earnings Per Share - Minimum guidance value,analyst4,analyst,1.0
+estimate_value_currency_code,Home currency of instrument,analyst4,analyst,1.0
+estimate_value_currency_code_qtr,Home currency of instrument,analyst4,analyst,1.0
+free_cash_flow_per_share_max_guidance,The maximum guidance value for Free Cash Flow Per Share on an annual basis.,analyst4,analyst,1.0
+funds_from_operations_max_guidance,The maximum guidance value for Funds from operation - annual,analyst4,analyst,1.0
+goodwill_min_guidance_qtr,Minimum guidance value for Total Goodwill,analyst4,analyst,1.0
+guidance_reporting_currency,Pricing Currency where the security trades - Annual,analyst4,analyst,1.0
+highest_sales_estimate,Sales - The highest estimation for the annual period,analyst4,analyst,1.0
+lowest_sales_estimate,Sales - The lowest estimation for the annual period,analyst4,analyst,1.0
+max_adjusted_eps_guidance,The maximum guidance value for adjusted earnings per share.,analyst4,analyst,1.0
+max_adjusted_eps_guidance_2,The maximum guidance value for adjusted earnings per share on an annual basis.,analyst4,analyst,1.0
+max_adjusted_funds_from_operations_adj_guidance,Adjusted funds from operation - Maximum guidance value,analyst4,analyst,1.0
+max_adjusted_funds_from_operations_guidance,Max guidance value for Funds from operation,analyst4,analyst,1.0
+max_adjusted_funds_from_operations_guidance_2,Adjusted funds from operation - maximum guidance value for the annual period,analyst4,analyst,1.0
+max_adjusted_net_income_guidance,The maximum guidance value for Adjusted net income.,analyst4,analyst,1.0
+max_adjusted_net_profit_guidance,The maximum guidance value for adjusted net profit on an annual basis.,analyst4,analyst,1.0
+max_book_value_per_share_guidance,Book value per share - Maximum value among forecasts,analyst4,analyst,1.0
+max_book_value_per_share_guidance_2,Book value per share - Maximum guidance value for the annual period,analyst4,analyst,1.0
+max_capital_expenditure_guidance,The maximum guidance value for Capital Expenditures on an annual basis.,analyst4,analyst,1.0
+max_custom_eps_guidance,Custom Earnings per share - The highest guidance value,analyst4,analyst,1.0
+max_customized_eps_guidance,The maximum guidance value for custom earnings per share on an annual basis.,analyst4,analyst,1.0
+max_ebit_guidance,The maximum guidance value for Earnings Before Interest and Taxes (EBIT) on an annual basis.,analyst4,analyst,1.0
+max_ebitda_guidance,"The maximum guidance value for Earnings Before Interest, Taxes, Depreciation, and Amortization (EBITDA) on an annual basis.",analyst4,analyst,1.0
+max_financing_cashflow_guidance,Cash Flow From Financing - Maximum guidance value,analyst4,analyst,1.0
+max_free_cash_flow_guidance,The maximum guidance value for Free Cash Flow on an annual basis.,analyst4,analyst,1.0
+max_free_cashflow_guidance,The maximum guidance value for Free Cash Flow.,analyst4,analyst,1.0
+max_free_cashflow_per_share_guidance,The maximum guidance value for free cash flow per share.,analyst4,analyst,1.0
+max_gross_income_guidance,The maximum guidance value for Gross Income.,analyst4,analyst,1.0
+max_gross_income_guidance_2,The maximum guidance for Gross Income on an annual basis.,analyst4,analyst,1.0
+max_investing_cashflow_guidance,The maximum guidance value for Cash Flow from Investing.,analyst4,analyst,1.0
+max_investing_cashflow_guidance_2,The maximum guidance value for Cash Flow from Investing activities on an annual basis.,analyst4,analyst,1.0
+max_net_debt_guidance,The maximum guidance value for Net Debt on an annual basis.,analyst4,analyst,1.0
+max_net_income_guidance,The maximum guidance value for net profit.,analyst4,analyst,1.0
+max_net_profit_guidance,The maximum guidance value for net profit on an annual basis.,analyst4,analyst,1.0
+max_operating_cashflow_guidance,The maximum guidance value for Cash Flow from Operations.,analyst4,analyst,1.0
+max_operating_cashflow_guidance_2,The maximum guidance value for Cash Flow from Operations on an annual basis.,analyst4,analyst,1.0
+max_pretax_profit_guidance,The maximum guidance value for Pretax income on an annual basis.,analyst4,analyst,1.0
+max_reported_eps_guidance,Reported Earnings Per Share - Maximum guidance value,analyst4,analyst,1.0
+max_reported_eps_guidance_2,Reported Earnings Per Share - Maximum guidance value for the annual period,analyst4,analyst,1.0
+max_reported_pretax_income_guidance,Reported Pretax income- maximum guidance value,analyst4,analyst,1.0
+max_reported_pretax_income_guidance_2,Reported Pretax income- maximum guidance value,analyst4,analyst,1.0
+max_research_development_expense_guidance,The maximum guidance value for Research and Development Expense.,analyst4,analyst,1.0
+max_selling_general_admin_guidance,"The maximum guidance value for Selling, General & Administrative Expense",analyst4,analyst,1.0
+max_share_buyback_guidance,Maximum guidance value for Shares Basic - Annual,analyst4,analyst,1.0
+max_shareholders_equity_guidance,The maximum guidance value for Total Shareholders' Equity.,analyst4,analyst,1.0
+max_shares_outstanding_guidance,The maximum guidance for Shares,analyst4,analyst,1.0
+max_stock_option_expense_guidance,Stock option expense - Maximum guidance value for the annual period,analyst4,analyst,1.0
+max_tangible_book_value_per_share_guidance,Tangible Book Value per Share - maximum guidance value,analyst4,analyst,1.0
+max_total_assets_guidance,The maximum guidance value for Total Assets.,analyst4,analyst,1.0
+max_total_assets_guidance_2,The maximum guidance value for Total Assets,analyst4,analyst,1.0
+max_total_goodwill_guidance,The maximum guidance value for Total Goodwill.,analyst4,analyst,1.0
+max_total_goodwill_guidance_2,The maximum guidance value for Total Goodwill on an annual basis.,analyst4,analyst,1.0
+median_sales_estimate,Sales - median of estimations,analyst4,analyst,1.0
+min_adjusted_funds_from_operations_adj_guidance,Minimum guidance value for Adjusted funds from operation,analyst4,analyst,1.0
+min_adjusted_funds_from_operations_guidance,Funds from operation - minimum guidance value,analyst4,analyst,1.0
+min_adjusted_funds_from_operations_guidance_2,Adjusted funds from operation - minimum guidance for the annual period,analyst4,analyst,1.0
+min_adjusted_net_income_guidance,Adjusted net income - minimum guidance value,analyst4,analyst,1.0
+min_basic_shares_guidance,Shares Basic - Minimum guidance value,analyst4,analyst,1.0
+min_book_value_per_share_guidance,Book value per share - minimum guidance value for the annual period,analyst4,analyst,1.0
+min_capex_guidance,Minimum guidance value for Capital Expenditures,analyst4,analyst,1.0
+min_capital_expenditure_guidance,Minimum guidance value for Capital Expenditures,analyst4,analyst,1.0
+min_custom_eps_guidance,Custom Earnings per share - Minimum guidance value,analyst4,analyst,1.0
+min_customized_eps_guidance,Customized Earnings per share - Minimum guidance value for the annual period,analyst4,analyst,1.0
+min_ebit_guidance,Minimum guidance value for Earnings Before Interest and Taxes (EBIT),analyst4,analyst,1.0
+min_ebit_guidance_2,Minimum guidance value for Earnings Before Interest and Taxes (EBIT) on an annual basis.,analyst4,analyst,1.0
+min_ebitda_guidance,"Minimum guidance value for Earnings Before Interest, Taxes, Depreciation, and Amortization (EBITDA) - Annual",analyst4,analyst,1.0
+min_financing_cashflow_guidance,Minimum guidance value for Cash Flow From Financing,analyst4,analyst,1.0
+min_financing_cashflow_guidance_2,Minimum guidance value for Cash Flow From Financing on an annual basis,analyst4,analyst,1.0
+min_free_cash_flow_guidance,The minimum guidance value for Free Cash Flow on an annual basis.,analyst4,analyst,1.0
+min_free_cash_flow_per_share_guidance,Free cash flow per share - minimum guidance value for the annual period,analyst4,analyst,1.0
+min_free_cashflow_guidance,Minimum guidance value for Free Cash Flow,analyst4,analyst,1.0
+min_free_cashflow_per_share_guidance,Free cash flow per share - minimum guidance value,analyst4,analyst,1.0
+min_funds_from_operations_guidance,Funds from operation - minimum guidance value for annual period,analyst4,analyst,1.0
+min_gross_income_guidance,The minimum guidance value for Gross Income.,analyst4,analyst,1.0
+min_gross_income_guidance_2,The minimum guidance for Gross Income on an annual basis.,analyst4,analyst,1.0
+min_investing_cashflow_guidance,Cash Flow From Investing - Minimum guidance value,analyst4,analyst,1.0
+min_investing_cashflow_guidance_2,Cash Flow From Investing - Minimum guidance value for the annual period,analyst4,analyst,1.0
+min_net_debt_guidance,The minimum guidance value for Net Debt on an annual basis.,analyst4,analyst,1.0
+min_net_income_guidance,Net profit - minimum guidance value,analyst4,analyst,1.0
+min_net_profit_guidance,Minimum guidance value for Net Profit on an annual basis,analyst4,analyst,1.0
+min_operating_cashflow_guidance,Minimum guidance value for Cash Flow from Operations,analyst4,analyst,1.0
+min_pretax_profit_guidance,Minimum guidance value for Pretax income,analyst4,analyst,1.0
+min_pretax_profit_guidance_2,The minimum guidance value for Pretax income on an annual basis.,analyst4,analyst,1.0
+min_reported_eps_guidance,Reported Earnings Per Share - Minimum guidance value for the annual period,analyst4,analyst,1.0
+min_research_development_expense_guidance,Minimum guidance value for Research & Development Expense,analyst4,analyst,1.0
+min_research_development_expense_guidance_2,Minimum guidance value for Research & Development Expense on an annual basis,analyst4,analyst,1.0
+min_sg_and_a_expense_guidance,"Selling, General & Administrative Expense - Minimum guidance value",analyst4,analyst,1.0
+min_share_buyback_guidance,Shares Basic - Minimum guidance value for the annual period,analyst4,analyst,1.0
+min_share_count_guidance,Minimum guidance for shares on an annual basis,analyst4,analyst,1.0
+min_shareholders_equity_guidance,Minimum guidance value for Shareholders' Equity,analyst4,analyst,1.0
+min_shares_outstanding_guidance,Minimum guidance value for Shares,analyst4,analyst,1.0
+min_stock_option_expense_guidance,Stock option expense - minimum guidance value,analyst4,analyst,1.0
+min_stock_option_expense_guidance_2,Minimum guidance value for stock option expense on an annual basis,analyst4,analyst,1.0
+min_tangible_book_value_per_share_guidance,Tangible Book Value per Share - minimum guidance value,analyst4,analyst,1.0
+min_tangible_book_value_per_share_guidance_2,Tangible Book Value per Share - Minimum guidance value,analyst4,analyst,1.0
+min_total_assets_guidance,Minimum guidance value for Total Assets,analyst4,analyst,1.0
+min_total_assets_guidance_2,Minimum guidance value for Total Assets on an annual basis,analyst4,analyst,1.0
+min_total_goodwill_guidance,Total Goodwill - The lowest guidance value,analyst4,analyst,1.0
+net_debt_max_guidance_qtr,Maximum guidance value for Net Debt,analyst4,analyst,1.0
+net_debt_min_guidance_qtr,Minimum guidance value for Net Debt,analyst4,analyst,1.0
+net_profit_adjusted_min_guidance,The minimum guidance value for adjusted net profit on an annual basis.,analyst4,analyst,1.0
+net_profit_reported_value,Net profit- announced financial value,analyst4,analyst,1.0
+operating_profit_before_depr_amort_max_guidance_qtr,"Max guidance value for Earnings before interest, taxes, depreciation and amortization",analyst4,analyst,1.0
+operating_profit_before_depr_amort_min_guidance_qtr,"Minimum guidance value for Earnings before interest, taxes, depreciation and amortization",analyst4,analyst,1.0
+operating_profit_max_guidance_qtr,The maximum guidance value for Earnings Before Interest and Taxes.,analyst4,analyst,1.0
+pretax_income_max_guidance_qtr,The maximum guidance value for Pretax income.,analyst4,analyst,1.0
+pretax_income_reported_min_guidance,Reported Pretax income - minimum guidance value,analyst4,analyst,1.0
+pretax_income_reported_min_guidance_qtr,Reported Pretax income- minimum guidance value,analyst4,analyst,1.0
+reporting_currency_code_9,Home currency of instrument,analyst4,analyst,1.0
+research_development_max_guidance,The maximum guidance value for Research and Development Expense on an annual basis.,analyst4,analyst,1.0
+sales_estimate_average,Sales - mean of estimations with a delay of 1 quarter,analyst4,analyst,1.0
+sales_estimate_average_annual,Sales - mean of estimations,analyst4,analyst,1.0
+sales_estimate_average_quarterly,Sales - mean of estimations,analyst4,analyst,1.0
+sales_estimate_count,Sales - number of estimations,analyst4,analyst,1.0
+sales_estimate_count_2,Number of Sales estimates,analyst4,analyst,1.0
+sales_estimate_count_quarterly,Sales - number of estimations,analyst4,analyst,1.0
+sales_estimate_maximum,Sales - The highest estimation,analyst4,analyst,1.0
+sales_estimate_maximum_quarterly,Sales - The highest estimation,analyst4,analyst,1.0
+sales_estimate_median_quarterly,Sales - median of estimations,analyst4,analyst,1.0
+sales_estimate_median_value,Sales - Median value among forecasts,analyst4,analyst,1.0
+sales_estimate_minimum,Sales - The lowest estimation,analyst4,analyst,1.0
+sales_estimate_minimum_quarterly,Sales - The lowest estimation,analyst4,analyst,1.0
+sales_max_guidance_quarterly,The maximum guidance value for sales.,analyst4,analyst,1.0
+sales_max_guidance_value,Maximum guidance value for annual sales,analyst4,analyst,1.0
+sales_min_guidance_quarterly,Minimum guidance value for Sales,analyst4,analyst,1.0
+sales_min_guidance_value,Minimum sales guidance for the annual period.,analyst4,analyst,1.0
+selling_general_admin_expense_max_guidance_qtr,"Selling, General & Admin Expenses - Maximum guidance value",analyst4,analyst,1.0
+sg_and_admin_min_guidance_value,"Minimum guidance value for Selling, General & Administrative Expense on an annual basis.",analyst4,analyst,1.0
+shareholders_equity_max_guidance,The maximum guidance value for Shareholder's Equity on an annual basis.,analyst4,analyst,1.0
+shareholders_equity_min_guidance,Minimum guidance value for Share Equity,analyst4,analyst,1.0
+shares_outstanding_max_guidance,Maximum guidance value for Shares,analyst4,analyst,1.0
+stock_option_expense_max_guidance_qtr,Stock option expense - maximum guidance value,analyst4,analyst,1.0
+tangible_book_value_per_share_max_guidance,Tangible Book Value per Share - Maximum guidance value,analyst4,analyst,1.0
+anl4_basicqfv4_actual,Announced financial data,analyst4,analyst,0.9972
+anl4_af_eps_value,Earnings Per Share - Actual Value,analyst4,analyst,0.9956
+anl4_fs_detail_estimate_basic_af_v4_nd_currency,Currency code in which the estimate is reported,analyst4,analyst,0.9945
+actual_sales_value_annual,Sales - Actual Value,analyst4,analyst,0.9943
+eps_estimate_value,Earnings per share - estimation value,analyst4,analyst,0.9942
+sales_estimate_value,Sales - Estimated value,analyst4,analyst,0.9931
+anl4_qfv4_actual,Announced financial data,analyst4,analyst,0.9925
+anl4_fs_detail_estimates_basic_af_v4_nd_eps_high,Earnings per share (EPS) highest analyst estimate for the annual period,analyst4,analyst,0.9918
+anl4_fs_detail_estimates_basic_af_v4_nd_eps_low,Earnings per share (EPS) lowest analyst estimate for the annual period,analyst4,analyst,0.9918
+anl4_fs_detail_estimates_basic_af_v4_nd_eps_mean,Earnings per share (EPS) consensus mean of analyst estimates for the annual period,analyst4,analyst,0.9918
+anl4_fs_detail_estimates_basic_af_v4_nd_eps_median,Earnings per share (EPS) median of analyst estimates for the annual period,analyst4,analyst,0.9918
+anl4_fs_detail_estimates_basic_af_v4_nd_eps_number,Earnings per share (EPS) number of contributing analyst estimates for the annual period,analyst4,analyst,0.9918
+anl4_fs_detail_estimate_basic_qf_v4_nd_currency,Currency code in which the estimate is reported,analyst4,analyst,0.9917
+anl4_fs_detail_estimates_basic_af_v4_nd_sales_high,Sales/Revenue highest analyst estimate for the annual period,analyst4,analyst,0.9917
+anl4_fs_detail_estimates_basic_af_v4_nd_sales_low,Sales/Revenue lowest analyst estimate for the annual period,analyst4,analyst,0.9917
+anl4_fs_detail_estimates_basic_af_v4_nd_sales_mean,Sales/Revenue consensus mean of analyst estimates for the annual period,analyst4,analyst,0.9917
+anl4_fs_detail_estimates_basic_af_v4_nd_sales_median,Sales/Revenue median of analyst estimates for the annual period,analyst4,analyst,0.9917
+anl4_fs_detail_estimates_basic_af_v4_nd_sales_number,Sales/Revenue number of contributing analyst estimates for the annual period,analyst4,analyst,0.9917
+anl4_epsr_value,GAAP Earnings per share - announced financial value,analyst4,analyst,0.9904
+earnings_per_share_reported_value,Reported Earnings Per Share - Actual Value,analyst4,analyst,0.9902
+anl4_fs_detail_estimate_basic_af_v4_nd_estimate,Current estimate value reported by the broker/analyst for the item and period,analyst4,analyst,0.9899
+eps_previous_estimate_value,The previous estimation of Earnings Per Share,analyst4,analyst,0.9886
+actuals_reporting_currency,Home currency of instrument,analyst4,analyst,0.9876
+anl4_fs_detail_estimate_basic_qf_v4_nd_estimate,Estimated value,analyst4,analyst,0.9872
+anl4_fs_actuals_basic_qf_nd_eps_value,Actual earnings per share for the quarter,analyst4,analyst,0.9868
+sales_previous_estimate_value,The previous estimation of Sales,analyst4,analyst,0.9867
+anl4_fs_detail_estimate_basic_af_v4_nd_previosestimate,Previous estimate value from the same broker/analyst prior to this revision,analyst4,analyst,0.9862
+anl4_fs_actuals_basic_qf_nd_sales_value,"Actual sales/revenue for the quarter, expressed in millions of the stated currency",analyst4,analyst,0.9858
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_sales_high,Highest Sales estimate,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_sales_low,Lowest Sales estimate,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_sales_mean,Mean Sales estimate (delay 1 quarter),analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_sales_median,Median Sales estimate,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_sales_number,Number of Sales estimates,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_v4_nd_sales_high,Sales - the highest estimation,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_v4_nd_sales_low,Sales - the lowest estimation,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_v4_nd_sales_mean,Sales - mean of estimations,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_v4_nd_sales_median,Sales - median of estimations,analyst4,analyst,0.9852
+anl4_fs_detail_estimates_basic_qf_v4_nd_sales_number,Sales - number of estimations,analyst4,analyst,0.9852
+anl4_fs_actual_1qf_v4_nd_netprofit_value,Announced net profit,analyst4,analyst,0.9851
+anl4_fs_actuals_advanced_qf_nd_netprofit_value,"Net profit, actual value for the quarter",analyst4,analyst,0.985
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_eps_high,Highest Earnings Per Share estimate,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_eps_low,Lowest Earnings Per Share estimate,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_eps_mean,Mean Earnings Per Share estimate,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_eps_median,Median Earnings Per Share estimate,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_delay1_v4_nd_eps_number,Number of Earnings Per Share estimates,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_v4_nd_eps_high,Earnings per share - highest estimation,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_v4_nd_eps_low,Earnings per share - lowest estimation,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_v4_nd_eps_mean,Earnings per share - mean of estimations,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_v4_nd_eps_median,Earnings per share - 50th percentile (median) of estimations,analyst4,analyst,0.9844
+anl4_fs_detail_estimates_basic_qf_v4_nd_eps_number,Earnings per share - number of estimations,analyst4,analyst,0.9844
+anl4_fs_detail_lt_v4_nd_estimate,Current estimate value reported by the analyst,analyst4,analyst,0.9834
+anl4_fs_detail_estimate_basic_qf_v4_nd_previosestimate,Previous estimate value before the current revision,analyst4,analyst,0.9827
+anl4_fs_detail_rec_v4_nd_estimate,Recommendation value/rating provided by the broker/analyst,analyst4,analyst,0.9797
+anl4_fs_detail_lt_v4_nd_previosestimate,Previous estimate value prior to the latest revision,analyst4,analyst,0.9791
+anl4_rd_exp_flag,Research and Development Expense - forecast type (revision/new/...),analyst4,analyst,0.9754
+net_income_total_2,Net profit- announced financial value for annual data,analyst4,analyst,0.9728
+anl4_fs_actual_basic_qf_v4_nd_actual,Reported actual value for the item,analyst4,analyst,0.9711
+anl4_fs_actuals_basic_af_nd_eps_value,Earnings Per Share actual value for the annual period,analyst4,analyst,0.9695
+anl4_fs_actuals_basic_af_nd_sales_value,Sales/Revenue actual value for the annual period,analyst4,analyst,0.9683
+anl4_fs_basic_splt_v4_nd_eps_estimate,Analyst’s estimated earnings per share for the specified fiscal period,analyst4,analyst,0.9682
+anl4_dez1afv4_est,Estimation value,analyst4,analyst,0.967
+anl4_dez1afv4_preest,The previous estimation of finanicial item,analyst4,analyst,0.967
+anl4_fs_basic_splt_v4_nd_sales_estimate,Analyst’s estimated sales/revenue for the specified fiscal period,analyst4,analyst,0.967
+anl4_fs_actual_qf_v4_nd_actual,Reported actual value for the specified item,analyst4,analyst,0.9665
+anl4_fs_actual_1qf_v4_nd_epsr_value,GAAP Earnings per share - announced financial value,analyst4,analyst,0.9644
+anl4_fs_actuals_advanced_qf_nd_epsr_value,"Reported earnings per share, actual value",analyst4,analyst,0.9642
+anl4_dez1qfv4_est,Estimation value,analyst4,analyst,0.964
+anl4_dez1qfv4_preest,The previous estimation of finanicial item,analyst4,analyst,0.964
+estimate_value_currency_code_detail_qtr,Home currency of instrument,analyst4,analyst,0.964
+anl4_fs_basic_splt_v4_nd_eps_previosestimate,Previous earnings per share estimate value prior to the latest revision,analyst4,analyst,0.9627
+anl4_fs_actual_af_v4_nd_currency,Home currency of the instrument in which the actual value is reported,analyst4,analyst,0.9618
+anl4_fs_basic_splt_v4_nd_sales_previosestimate,Previous sales estimate value prior to the latest revision,analyst4,analyst,0.9609
+anl4_fs_detail_estimates_advanced_af_nd_netprofit_high,"Net Profit, highest estimate",analyst4,analyst,0.9588
+anl4_fs_detail_estimates_advanced_af_nd_netprofit_low,"Net Profit, lowest estimate",analyst4,analyst,0.9588
+anl4_fs_detail_estimates_advanced_af_nd_netprofit_mean,"Net Profit, mean estimate",analyst4,analyst,0.9588
+anl4_fs_detail_estimates_advanced_af_nd_netprofit_median,"Net Profit, median estimate",analyst4,analyst,0.9588
+anl4_fs_detail_estimates_advanced_af_nd_netprofit_number,"Net Profit, number of estimates",analyst4,analyst,0.9588
+earnings_per_share_reported,Reported Earnings Per Share - Actual Value,analyst4,analyst,0.957
+anl4_ebit_value,Earnings before interest and taxes - announced financial value,analyst4,analyst,0.9483
+ebit_reported_value,Earnings Before Interest & Taxes - actual value for the quarter,analyst4,analyst,0.9483
+anl4_fs_actuals_advanced_af_nd_netprofit_value,Net profit announced financial value for annual data,analyst4,analyst,0.9473
+anl4_ptp_value,Pretax income- announced financial value,analyst4,analyst,0.9431
+pretax_income_standalone_value,Pretax Profit - actual value for the quarter,analyst4,analyst,0.9431
+anl4_fs_detail_estimate_1qf_v4_nd_netprofit_high,Net Profit — highest estimate,analyst4,analyst,0.9409
+anl4_fs_detail_estimate_1qf_v4_nd_netprofit_low,Net profit - lowest analyst estimate,analyst4,analyst,0.9409
+anl4_fs_detail_estimate_1qf_v4_nd_netprofit_mean,Net profit mean of analyst estimates,analyst4,analyst,0.9409
+anl4_fs_detail_estimate_1qf_v4_nd_netprofit_median,Median of analyst estimates for net profit,analyst4,analyst,0.9409
+anl4_fs_detail_estimate_1qf_v4_nd_netprofit_number,Net Profit - number of analyst estimates,analyst4,analyst,0.9409
+max_net_profit_quarterly_estimate,The highest broker estimate for net profit in the current quarter.,analyst4,analyst,0.9409
+net_income_avg,Average net profit after all expenses and taxes.,analyst4,analyst,0.9409
+net_income_median,Median value of net profit after all expenses and taxes.,analyst4,analyst,0.9409
+net_income_min,Lowest estimate of net profit after all expenses and taxes.,analyst4,analyst,0.9409
+num_net_income_est,Number of estimates for net profit after all expenses and taxes.,analyst4,analyst,0.9409
+pretax_income_total,Pretax Profit - Value for the annual period,analyst4,analyst,0.9405
+anl4_fs_detail_estimates_advanced_af_nd_ptp_high,"Pretax income, highest analyst estimate",analyst4,analyst,0.9355
+anl4_fs_detail_estimates_advanced_af_nd_ptp_low,"Pretax income, lowest analyst estimate",analyst4,analyst,0.9355
+anl4_fs_detail_estimates_advanced_af_nd_ptp_mean,"Pretax income, mean of analyst estimates",analyst4,analyst,0.9355
+anl4_fs_detail_estimates_advanced_af_nd_ptp_median,"Pretax income, median of analyst estimates",analyst4,analyst,0.9355
+anl4_fs_detail_estimates_advanced_af_nd_ptp_number,"Pretax income, number of analyst estimates",analyst4,analyst,0.9355
+anl4_fs_detail_estimates_advanced_af_nd_ebit_high,Highest analyst annual estimate for EBIT,analyst4,analyst,0.9326
+anl4_fs_detail_estimates_advanced_af_nd_ebit_low,Lowest analyst annual estimate for EBIT,analyst4,analyst,0.9326
+anl4_fs_detail_estimates_advanced_af_nd_ebit_mean,Consensus mean of analyst annual estimates for EBIT,analyst4,analyst,0.9326
+anl4_fs_detail_estimates_advanced_af_nd_ebit_median,Median of analyst annual estimates for EBIT,analyst4,analyst,0.9326
+anl4_fs_detail_estimates_advanced_af_nd_ebit_number,Number of contributing analyst annual estimates for EBIT,analyst4,analyst,0.9326
+anl4_fs_actuals_advanced_af_nd_epsr_value,Reported earnings per share actual value,analyst4,analyst,0.9319
+anl4_netprofita_value,Adjusted net income- announced financial value,analyst4,analyst,0.9312
+net_profit_adjusted_value,Adjusted net income- announced financial value,analyst4,analyst,0.9312
+anl4_tbve_ft,Tangible Book Value per Share - forecast type (revision/new/...),analyst4,analyst,0.9305
+operating_profit_before_interest_tax,Earnings Before Interest and Taxes (EBIT) - Actual Value,analyst4,analyst,0.9274
+anl4_fs_actual_1qf_v4_nd_ebit_value,Announced value of earnings before interest and taxes (EBIT),analyst4,analyst,0.9235
+anl4_fs_actuals_advanced_qf_nd_ebit_value,Earnings before interest and taxes actual value for the quarter,analyst4,analyst,0.9235
+anl4_afv4_actual,Announced financial data,analyst4,analyst,0.9199
+anl4_fs_actual_1qf_v4_nd_ptp_value,Announced value of pretax income,analyst4,analyst,0.9184
+anl4_fs_actuals_advanced_qf_nd_ptp_value,Pretax profit actual value for the quarter,analyst4,analyst,0.9184
+anl4_fs_actuals_advanced_af_nd_ptp_value,Pretax profit actual value for the annual period,analyst4,analyst,0.9159
+anl4_basicafv4_actual,Announced financial data for the annual period.,analyst4,analyst,0.915
+net_income_adjusted,Adjusted net income- announced financial value for annual frequency,analyst4,analyst,0.9134
+anl4_fs_detail_estimates_advanced_af_nd_epsr_high,Highest analyst estimate of reported (GAAP) earnings per share for the annual period,analyst4,analyst,0.9088
+anl4_fs_detail_estimates_advanced_af_nd_epsr_low,Lowest analyst estimate of reported (GAAP) earnings per share for the annual period,analyst4,analyst,0.9088
+anl4_fs_detail_estimates_advanced_af_nd_epsr_mean,Mean of analyst estimates of reported (GAAP) earnings per share for the annual period,analyst4,analyst,0.9088
+anl4_fs_detail_estimates_advanced_af_nd_epsr_median,Median of analyst estimates of reported (GAAP) earnings per share for the annual period,analyst4,analyst,0.9088
+anl4_fs_detail_estimates_advanced_af_nd_epsr_number,Number of analyst estimates of reported (GAAP) earnings per share for the annual period,analyst4,analyst,0.9088
+anl4_fs_detail_estimate_1qf_v4_nd_ptp_high,Highest analyst estimate for pretax income,analyst4,analyst,0.9083
+anl4_fs_detail_estimate_1qf_v4_nd_ptp_low,Lowest estimate of pretax income,analyst4,analyst,0.9083
+anl4_fs_detail_estimate_1qf_v4_nd_ptp_mean,Mean of Pre-tax Income estimates,analyst4,analyst,0.9083
+anl4_fs_detail_estimate_1qf_v4_nd_ptp_median,Median of Pre-tax Income estimates,analyst4,analyst,0.9083
+anl4_fs_detail_estimate_1qf_v4_nd_ptp_number,Pre-tax income number of contributing estimates,analyst4,analyst,0.9083
+avg_pretax_profit_quarterly_estimate,The arithmetic average of broker estimates for pretax profit in the current quarter.,analyst4,analyst,0.9083
+num_pretax_income_est,Number of estimates for profit before taxes.,analyst4,analyst,0.9083
+pretax_income_max,Highest estimate of profit before taxes.,analyst4,analyst,0.9083
+pretax_income_median,Median value of profit before taxes.,analyst4,analyst,0.9083
+pretax_income_min,Lowest estimate of profit before taxes.,analyst4,analyst,0.9083
+anl4_fs_actual_1qf_v4_nd_netprofita_value,Announced value of adjusted net income,analyst4,analyst,0.9068
+anl4_fs_actuals_advanced_qf_nd_netprofita_value,Adjusted net income announced financial value,analyst4,analyst,0.9068
+anl4_fs_detail_estimate_1qf_v4_nd_ebit_high,High EBIT estimate,analyst4,analyst,0.9061
+anl4_fs_detail_estimate_1qf_v4_nd_ebit_low,Low EBIT estimate,analyst4,analyst,0.9061
+anl4_fs_detail_estimate_1qf_v4_nd_ebit_mean,Mean of analyst estimates for EBIT,analyst4,analyst,0.9061
+anl4_fs_detail_estimate_1qf_v4_nd_ebit_median,Median of EBIT (earnings before interest and taxes) estimates,analyst4,analyst,0.9061
+anl4_fs_detail_estimate_1qf_v4_nd_ebit_number,Number of EBIT estimates,analyst4,analyst,0.9061
+ebit_avg,Average operating profit before interest and taxes.,analyst4,analyst,0.9061
+ebit_max,Highest estimate of operating profit before interest and taxes.,analyst4,analyst,0.9061
+ebit_median,Median value of operating profit before interest and taxes.,analyst4,analyst,0.9061
+ebit_min,Lowest estimate of operating profit before interest and taxes.,analyst4,analyst,0.9061
+num_ebit_est,Number of estimates for operating profit before interest and taxes.,analyst4,analyst,0.9061
+anl4_fs_actuals_advanced_af_nd_ebit_value,Earnings before interest and taxes (EBIT) actual value,analyst4,analyst,0.9031
+anl4_fs_detail_estimates_advanced_af_nd_netprofita_high,"Net Profit Attributable, highest estimate",analyst4,analyst,0.901
+anl4_fs_detail_estimates_advanced_af_nd_netprofita_low,"Net Profit Attributable, lowest estimate",analyst4,analyst,0.901
+anl4_fs_detail_estimates_advanced_af_nd_netprofita_mean,"Net Profit Attributable, mean estimate",analyst4,analyst,0.901
+anl4_fs_detail_estimates_advanced_af_nd_netprofita_median,"Net Profit Attributable, median estimate",analyst4,analyst,0.901
+anl4_fs_detail_estimates_advanced_af_nd_netprofita_number,"Net Profit Attributable, number of estimates",analyst4,analyst,0.901
+anl4_ptpr_flag,Reported Pretax income - forecast type (revision/new/...),analyst4,analyst,0.9008
+anl4_fs_actual_af_v4_nd_actual,Reported actual value for the financial item,analyst4,analyst,0.8958
+anl4_gric_flag,Gross income - forecast type (revision/new/...),analyst4,analyst,0.8951
+anl4_fcfps_flag,Free cash flow per share - forecast type (revision/new/...),analyst4,analyst,0.8947
+anl4_fs_actual_basic_af_v4_nd_actual,Reported actual value of the financial item for the annual period,analyst4,analyst,0.891
+anl4_fs_actuals_advanced_af_nd_netprofita_value,Adjusted net income announced actual value for annual frequency,analyst4,analyst,0.8895
+anl4_netprofit_flag,Net profit - forecast type (revision/new/...),analyst4,analyst,0.8778
+anl4_epsr_flag,"GAAP Earnings - estimation type (revision/new/...), per share",analyst4,analyst,0.8742
+anl4_fs_detail_estimates_advanced_af_nd_sh_equity_high,Highest analyst annual estimate for Shareholders' Equity,analyst4,analyst,0.8724
+anl4_fs_detail_estimates_advanced_af_nd_sh_equity_low,Lowest analyst annual estimate for Shareholders' Equity,analyst4,analyst,0.8724
+anl4_fs_detail_estimates_advanced_af_nd_sh_equity_mean,Consensus mean of analyst annual estimates for Shareholders' Equity,analyst4,analyst,0.8724
+anl4_fs_detail_estimates_advanced_af_nd_sh_equity_median,Median of analyst annual estimates for Shareholders' Equity,analyst4,analyst,0.8724
+anl4_fs_detail_estimates_advanced_af_nd_sh_equity_number,Number of contributing analyst annual estimates for Shareholders' Equity,analyst4,analyst,0.8724
+anl4_adjusted_netincome_ft,Adjusted net income - forecast type (revision/new/...),analyst4,analyst,0.8706
+anl4_ebitda_flag,"Earnings before interest, taxes, depreciation and amortization - forecast type (revision/new/...)",analyst4,analyst,0.8633
+anl4_fs_detail_estimate_1qf_v4_nd_epsr_high,High estimated EPS growth rate,analyst4,analyst,0.8623
+anl4_fs_detail_estimate_1qf_v4_nd_epsr_low,Lowest analyst estimate for GAAP EPS (reported EPS),analyst4,analyst,0.8623
+anl4_fs_detail_estimate_1qf_v4_nd_epsr_mean,Mean estimated EPS growth rate,analyst4,analyst,0.8623
+anl4_fs_detail_estimate_1qf_v4_nd_epsr_median,Median of analyst estimates for GAAP EPS (reported EPS),analyst4,analyst,0.8623
+anl4_fs_detail_estimate_1qf_v4_nd_epsr_number,Number of EPS growth rate estimates,analyst4,analyst,0.8623
+eps_reported_avg,Average reported earnings per share.,analyst4,analyst,0.8623
+eps_reported_max,Highest estimate of reported earnings per share.,analyst4,analyst,0.8623
+eps_reported_median,Median value of reported earnings per share.,analyst4,analyst,0.8623
+min_reported_eps_quarterly_estimate,The lowest broker estimate for reported earnings per share in the current quarter.,analyst4,analyst,0.8623
+num_eps_reported_est,Number of estimates for reported earnings per share.,analyst4,analyst,0.8623
+anl4_netdebt_flag,Net debt - forecast type (revision/new/...),analyst4,analyst,0.8602
+anl4_fcf_flag,Free cash flow - forecast type (revision/new/...),analyst4,analyst,0.859
+adj_net_income_avg,"Average adjusted net profit, excluding non-recurring items, for the period.",analyst4,analyst,0.8557
+adj_net_income_median,"Median adjusted net profit, excluding non-recurring items, for the period.",analyst4,analyst,0.8557
+anl4_fs_detail_estimate_1qf_v4_nd_netprofita_high,"Highest estimate of Adjusted Net Income (Net Profit, Adjusted)",analyst4,analyst,0.8557
+anl4_fs_detail_estimate_1qf_v4_nd_netprofita_low,Adjusted net income – lowest analyst estimate,analyst4,analyst,0.8557
+anl4_fs_detail_estimate_1qf_v4_nd_netprofita_mean,Mean of analyst estimates for adjusted net income,analyst4,analyst,0.8557
+anl4_fs_detail_estimate_1qf_v4_nd_netprofita_median,"Median of Adjusted Net Income (Net Profit, Adjusted) estimates",analyst4,analyst,0.8557
+anl4_fs_detail_estimate_1qf_v4_nd_netprofita_number,Number of adjusted net income (Net Profit Attributable) estimates,analyst4,analyst,0.8557
+max_adj_net_income_quarterly_estimate,The highest broker estimate for adjusted net profit in the current quarter.,analyst4,analyst,0.8557
+min_adj_net_income_quarterly_estimate,The lowest broker estimate for adjusted net profit in the current quarter.,analyst4,analyst,0.8557
+num_adj_net_income_est,"Number of estimates for adjusted net profit, excluding non-recurring items.",analyst4,analyst,0.8557
+anl4_tot_gw_ft,Total Goodwill - forecast type (revision/new/...),analyst4,analyst,0.8515
+anl4_capex_flag,Capital Expenditures - forecast type (revision/new/...),analyst4,analyst,0.8506
+anl4_fs_detail_estimates_advanced_af_nd_totassets_high,Highest individual analyst estimate for Total Assets for the annual forecast period,analyst4,analyst,0.8504
+anl4_fs_detail_estimates_advanced_af_nd_totassets_low,Lowest individual analyst estimate for Total Assets for the annual forecast period,analyst4,analyst,0.8504
+anl4_fs_detail_estimates_advanced_af_nd_totassets_mean,Mean of analyst estimates for Total Assets for the annual forecast period,analyst4,analyst,0.8504
+anl4_fs_detail_estimates_advanced_af_nd_totassets_median,Median of analyst estimates for Total Assets for the annual forecast period,analyst4,analyst,0.8504
+anl4_fs_detail_estimates_advanced_af_nd_totassets_number,Number of contributing analyst estimates for Total Assets for the annual forecast period,analyst4,analyst,0.8504
+shareholders_equity_total_2,Shareholder's Equity - Total Value,analyst4,analyst,0.8469
+anl4_ptp_flag,Pretax income - forecast type (revision/new/...),analyst4,analyst,0.8289
+anl4_cfi_flag,Cash Flow From Investing - forecast type (revision/new/...),analyst4,analyst,0.8287
+anl4_cfo_flag,Cash Flow From Operations - forecast type (revision/new/...),analyst4,analyst,0.8269
+operating_profit_before_depr_amort,EBITDA value - Annual,analyst4,analyst,0.8252
+anl4_fs_actuals_advanced_af_nd_sh_equity_value,Shareholders' equity total actual value,analyst4,analyst,0.8247
+anl4_cff_flag,Cash Flow From Financing Activities - forecast type (revision/new/...),analyst4,analyst,0.8244
+anl4_afv4_div_high,Dividend per share - The highest estimation for the annual forecast.,analyst4,analyst,0.8232
+anl4_afv4_div_low,Dividend - The lowest estimation for the annual forecast,analyst4,analyst,0.8232
+anl4_afv4_div_mean,Dividend per share - average of estimations for annual frequency,analyst4,analyst,0.8232
+anl4_afv4_div_median,Dividend per share - Median value among forecasts,analyst4,analyst,0.8232
+anl4_afv4_div_number,Number of estimations for Dividend per share - annually,analyst4,analyst,0.8232
+anl4_bvps_flag,Book value per share - forecast type (revision/new/...),analyst4,analyst,0.8223
+anl4_flag_erbfintax,Earnings before interest and taxes - forecast type (revision/new/...),analyst4,analyst,0.8184
+anl4_ebitda_value,"Earnings before interest, taxes, depreciation and amortization - announced financial value",analyst4,analyst,0.8133
+ebitda_reported_value,EBITDA value for the quarter.,analyst4,analyst,0.8132
+anl4_totassets_flag,Total Assets - forecast type (revision/new/...),analyst4,analyst,0.8122
+anl4_fsdtlestmtbscv104_item,Financial item,analyst4,analyst,0.8087
+anl4_dez1basicafv4v104_est,Estimation value,analyst4,analyst,0.8076
+anl4_dez1basicafv4v104_preest,The previous estimation of financial item,analyst4,analyst,0.806
+anl4_fs_actuals_advanced_af_nd_ebitda_value,EBITDA actual value for the annual period,analyst4,analyst,0.8036
+total_assets_amount,Total Assets - actual value,analyst4,analyst,0.8035
+anl4_fsdetailrecv4v104_item,Financial item,analyst4,analyst,0.8025
+anl4_fs_detail_estimates_advanced_af_nd_ebitda_high,Highest analyst annual estimate for EBITDA,analyst4,analyst,0.8021
+anl4_fs_detail_estimates_advanced_af_nd_ebitda_low,Lowest analyst annual estimate for EBITDA,analyst4,analyst,0.8021
+anl4_fs_detail_estimates_advanced_af_nd_ebitda_mean,Consensus mean of analyst annual estimates for EBITDA,analyst4,analyst,0.8021
+anl4_fs_detail_estimates_advanced_af_nd_ebitda_median,Median of analyst annual estimates for EBITDA,analyst4,analyst,0.8021
+anl4_fs_detail_estimates_advanced_af_nd_ebitda_number,Number of contributing analyst annual estimates for EBITDA,analyst4,analyst,0.8021
+anl4_fs_detail_estimates_basic_af_v4_nd_div_high,Dividend per share highest analyst estimate for the annual forecast,analyst4,analyst,0.8016
+anl4_fs_detail_estimates_basic_af_v4_nd_div_low,Dividend per share lowest analyst estimate for the annual forecast,analyst4,analyst,0.8016
+anl4_fs_detail_estimates_basic_af_v4_nd_div_mean,Dividend per share consensus mean of analyst estimates for the annual period,analyst4,analyst,0.8016
+anl4_fs_detail_estimates_basic_af_v4_nd_div_median,Dividend per share median of analyst estimates for the annual period,analyst4,analyst,0.8016
+anl4_fs_detail_estimates_basic_af_v4_nd_div_number,Dividend per share number of contributing analyst estimates for the annual period,analyst4,analyst,0.8016
+common_stock_shares_outstanding_count,Total number of common stock shares outstanding.,fundamental2,fundamental,0.9315
+allocated_sbp_expense_total,Total allocated expense for share-based compensation.,fundamental2,fundamental,0.8562
+net_deferred_tax_assets_liabilities_2,Net amount of deferred tax assets and liabilities.,fundamental2,fundamental,0.8529
+common_shares_outstanding_total,Total number of common shares currently outstanding.,fundamental2,fundamental,0.8512
+income_tax_expense_total_3,Total income tax expense recognized in the period.,fundamental2,fundamental,0.8421
+deferred_tax_liabilities_total_4,Total amount of deferred tax liabilities.,fundamental2,fundamental,0.8385
+unrecognized_compensation_cost_nonvested_awards,Total compensation cost not yet recognized for nonvested share-based awards.,fundamental2,fundamental,0.8304
+deferred_tax_assets_net_value,Net value of deferred tax assets.,fundamental2,fundamental,0.8294
+income_taxes_paid_total,Total amount of income taxes paid.,fundamental2,fundamental,0.8242
+operating_leases_minimum_payments_due_year2,Minimum payments due under operating leases in the second year.,fundamental2,fundamental,0.8203
+operating_leases_min_payments_3y,Minimum payments due under operating leases in three years.,fundamental2,fundamental,0.8199
+current_minimum_operating_lease_payment,Minimum payments due currently under operating lease agreements.,fundamental2,fundamental,0.8176
+option_awards_granted_count,Number of share-based payment options granted during the period.,fundamental2,fundamental,0.8117
+operating_leases_minimum_payments_due_year4,Minimum payments due under operating leases in the fourth year.,fundamental2,fundamental,0.8097
+ppe_gross_value,"Total gross value of property, plant, and equipment before depreciation.",fundamental2,fundamental,0.8064
+share_award_expense_total,Total allocated share-based compensation expense.,fundamental2,fundamental,0.8013
+non_option_equity_awards_granted_count,Number of equity instruments other than options granted during the period.,fundamental2,fundamental,0.8005

@@ -668,6 +668,740 @@ def family_L(available: set) -> list[Candidate]:
 
 
 # ---------------------------------------------------------------------------
+# 家族 M / N / P —— H#5 调参第二轮:降 turnover,**不动窗口**
+#    (2026-12-09 晚第四次增补)
+#
+# 背景:I/J/K/L 全线扑街(Sharpe 都塌到 0.0x 级),说明"拉长窗口 / 二次 ts_mean"
+# 把 scl12_sentvec 这种**超短期情绪信号**直接平滑成零。方向错了:不应该动窗口,
+# 应该动"调仓频率/交易频率"。所以 I/J/K/L 全部搁置,M/N/P 走三条不动表达式窗口
+# 的路:
+#
+#   Family M —— 用 hump 过滤微小仓位变化
+#       语法必须是 hump(x, hump=0.01) 命名参数,用逗号传位置参数会报错(与
+#       arsenal 里 "hump(x, hump = 0.01)" 的签名一致)。hump 越大 → 过滤越狠
+#       → turnover 越低,但也可能把真信号一起磨掉。
+#
+#   Family N —— trade_when(volume > adv20, 原式, -1) 只在量能放大时重调仓
+#       trade_when 签名是 (gate, alpha, exit_trigger);exit_trigger=-1 表示
+#       不主动平仓,gate 为真时才允许改变持仓。放大门槛(1.0x / 1.2x / 1.5x)
+#       可以阶梯式压 turnover。
+#
+#   Family P —— winsorize(ts_zscore, std=N) 截断极端 z-score 值
+#       放在 group_rank 之内(group_rank 输出已经是 [0,1],外包 winsorize 没意义),
+#       std=2 严 / 3 中 / 4 宽。信号基线不变,只是极端值不再贡献 turnover。
+#
+# **approach 3(平台 --decay 30/40)不需要新家族** —— 它只是跑 H#5 时在 CLI
+# 层传 --decay,表达式本身不变。在 mine.py 调用示例里给出。
+#
+# 所有变体都以 H#5 为唯一基线:
+#    base = -group_rank(ts_zscore(vec_avg(scl12_sentvec), 10), industry)
+#    H#5  = ts_decay_linear(base, 10)
+# ---------------------------------------------------------------------------
+
+# H#5 的核心(未加外层 ts_decay_linear)—— 多个家族共用
+_H5_BASE_CORE = f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), industry)"
+# H#5 完整表达式
+_H5_FULL = f"ts_decay_linear({_H5_BASE_CORE}, 10)"
+
+
+def family_M(available: set) -> list[Candidate]:
+    """hump 外包:过滤小于阈值的日内仓位变化。
+
+    语法说明(2026-12-09 查证):
+      - arsenal 官方签名: `hump(x, hump = 0.01)`  —— 默认值 0.01
+      - **位置参数** `hump(x, 0.01)` 平台会报错 —— 因为参数名与函数名同为 hump,
+        FASTEXPR 的解析器无法消歧,必须显式用命名参数
+      - 合法形式有两种:
+          `hump(x)`              —— 省略阈值,平台用默认 0.01
+          `hump(x, hump=0.01)`   —— 显式命名参数(本族主用这种)
+
+    阈值选择(hump 越大 → 过滤越狠 → turnover 越低,但也可能吃掉信号):
+      0.005  极轻 —— 只过滤最小的抖动,保 Sharpe 概率最高
+      0.01   用户指定基线 —— 约 1% 的日变化才允许
+      0.02   中等 —— 过滤更狠,Sharpe 风险也上升
+      0.05   激进对照 —— 测试上限
+    另附一条 `hump(H#5)` 裸形式作为语法 fallback —— 如果显式命名参数仍被平台拒,
+    这一条至少能过(与 hump=0.01 等价)。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    # 1) 裸形式 fallback —— 平台如果对 hump=... 挑剔,这条是语法安全兜底
+    e_bare = f"hump({_H5_FULL})"
+    out.append(Candidate(
+        e_bare, "M", "H#5 + hump()(默认阈值,语法兜底)",
+        {"base": "H5", "field": _H5_FIELD, "hump": "default(0.01)",
+         "lever": "hump_filter", "note": "裸形式,平台用默认 0.01"},
+    ))
+    # 2-5) 显式命名参数,四档阈值
+    for h in [0.005, 0.01, 0.02, 0.05]:
+        e = f"hump({_H5_FULL}, hump={h})"
+        out.append(Candidate(
+            e, "M", f"H#5 + hump(hump={h})",
+            {"base": "H5", "field": _H5_FIELD, "hump": h,
+             "lever": "hump_filter", "note": "命名参数 hump=H,位置参数会报错"},
+        ))
+    return out
+
+
+def family_N(available: set) -> list[Candidate]:
+    """trade_when 门控:只在"量能放大"的那一天允许重调仓。
+
+    签名:`trade_when(trigger_trade, alpha, trigger_exit)`
+          trigger_trade 为真时允许按 alpha 重估持仓;trigger_exit=-1 表示永不
+          主动平仓(持续持有,直到下一次 trigger_trade 生效)。
+
+    门槛阶梯:
+      volume > adv20          原始门,大约一半交易日能通过
+      volume > adv20 * 1.2    收紧约 20%,只接量能真实抬头
+      volume > adv20 * 1.5    最严,只在放量日调仓,turnover 预计腰斩
+
+    另外补一条用 scl12_buzz(社交热度)作门控的,保证即使 volume 门过严也还
+    留着一条"情绪驱动门" —— 对我们冲 Challenge"必用情绪字段"的通关标准也友好。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+
+    # 1-3) 成交量门,阶梯三档
+    if "adv20" in available and "volume" in available:
+        for mult in [1.0, 1.2, 1.5]:
+            gate = ("volume > adv20" if mult == 1.0
+                    else f"volume > adv20 * {mult}")
+            e = f"trade_when({gate}, {_H5_FULL}, -1)"
+            tag = f"volume>adv20×{mult}"
+            out.append(Candidate(
+                e, "N", f"H#5 + trade_when({tag})",
+                {"base": "H5", "field": _H5_FIELD, "gate": gate,
+                 "gate_mult": mult, "lever": "volume_gate"},
+            ))
+
+    # 4) 社交热度门 —— 情绪驱动版的 trade_when,仅在 buzz 高于 20 日均值时交易
+    if "scl12_buzz" in available:
+        gate = "scl12_buzz > ts_mean(scl12_buzz, 20)"
+        e = f"trade_when({gate}, {_H5_FULL}, -1)"
+        out.append(Candidate(
+            e, "N", "H#5 + trade_when(scl12_buzz 高于 20 日均值)",
+            {"base": "H5", "field": _H5_FIELD, "gate": gate,
+             "lever": "buzz_spike_gate",
+             "note": "情绪门,保留'必须用情绪字段'通关属性"},
+        ))
+
+    return out
+
+
+def family_P(available: set) -> list[Candidate]:
+    """winsorize 截断极端 z-score 值(approach 4)。
+
+    放在 `ts_zscore(..., 10)` 的**外层**、`group_rank` 的**内层**:
+       group_rank(winsorize(ts_zscore(...), std=N), industry)
+    理由:group_rank 的输出已经被归一到 [0,1],外包 winsorize 没意义。极端
+    z-score 才是引起 turnover 抖动的真正源头 —— 新闻刷新那天,某只票的
+    情绪 z 分可能到 ±5 甚至更极端,导致这个票在组内排位剧烈震荡。
+
+    阈值:
+      std=2   严 —— 2σ 外全部压到边界,信号较钝
+      std=3   中 —— 3σ 外压到边界,接近统计学"离群点"口径
+      std=4   宽 —— 4σ 外才压,几乎只过滤真极端(arsenal 里给的默认示例也是 4)
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    for std in [2, 3, 4]:
+        # 把 ts_zscore 包进 winsorize,group_rank 在外层不变,外壳 ts_decay_linear 不变
+        inner = f"winsorize(ts_zscore(vec_avg({_H5_FIELD}), 10), std={std})"
+        e = f"ts_decay_linear(-group_rank({inner}, industry), 10)"
+        out.append(Candidate(
+            e, "P", f"H#5 + winsorize(std={std})",
+            {"base": "H5", "field": _H5_FIELD, "winsorize_std": std,
+             "lever": "winsorize_zscore"},
+        ))
+
+    # 对照条:subindustry 分组 + std=3
+    inner = f"winsorize(ts_zscore(vec_avg({_H5_FIELD}), 10), std=3)"
+    e = f"ts_decay_linear(-group_rank({inner}, subindustry), 10)"
+    out.append(Candidate(
+        e, "P", "H#5 + winsorize(std=3) + subindustry",
+        {"base": "H5", "field": _H5_FIELD, "winsorize_std": 3,
+         "group": "subindustry", "lever": "winsorize_zscore"},
+    ))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 Q / R —— H#5 调参第三轮:**截面权重再分配 + 波动率门控**
+#    (2026-12-09 晚第五次增补)
+#
+# 诊断复盘:
+#   H#5 的 0.84 turnover 根本来自 **rank 位移**,不是换股。前面 I/J/K/L/M 全线
+#   证明:任何时间维度的平滑(窗口拉长 / 二次 ts_mean / ts_decay_linear 加长
+#   / 平台 --decay / hump 仓位冻结)都会**同时杀 Sharpe** —— 信号本质是极
+#   短期(scl12_sentvec 寿命 1-3 天),时间维度不可动。
+#
+# 新战略(从时间维转到截面维):
+#   Family Q —— 不动时间,不动 trade_when,改**rank → 仓位的映射函数**:
+#               把中段权重非线性压到 0,只给头 / 尾两端分配仓位。信号本体不变,
+#               turnover 应降,因为中段票的小 rank 位移不再转化成仓位变化。
+#
+#   Family R —— trade_when 门控,但不用 volume 做门,用**个股波动率**做门:
+#               只在"冷静股票"上做反转。研究假设:社交情绪反转在高波动股票上
+#               会被"事件动量"吃掉,砍掉这部分 → edge 更干净 + turnover 降。
+#
+# 组合路线 S(Q + R 双保险)**暂挂** —— 先单独验证 Q、R 哪条有效,再决定要不要叠。
+#
+# 决策依据:I/J/K/L 已证伪:**时间平滑 = 杀信号**。Q/R 刻意绕开时间维度。
+# ---------------------------------------------------------------------------
+
+# H#5 内部的 group_rank 结果(未加负号、未加外壳 ts_decay_linear)—— Family Q 重用
+_H5_INNER_RANK = f"group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), industry)"
+
+
+def family_Q(available: set) -> list[Candidate]:
+    """非线性尾部集中:把 H#5 的 rank → 仓位映射从"线性"改成"中段压 0"。
+
+    原始 H#5 的仓位映射:position = -rank,rank ∈ [0, 1] 线性映射到 position ∈ [-1, 0]。
+    中段(rank ≈ 0.5)的票天天在 0.4-0.6 之间抖,每次都转化成仓位变化,是 turnover 元凶。
+
+    三种中段压 0 的映射函数:
+
+      Q1 立方中心化 power(2*rank-1, 3)
+         - rank=0.5 → 0;  rank=0.9 → 0.512;  rank=1.0 → 1
+         - 平滑连续,无硬门槛,无边界闪烁风险
+         - 中段压缩相对温和,极端值保留最多
+
+      Q2 软截断 t=0.3  max(rank - 0.8, 0) + min(rank - 0.2, 0)
+         - rank ∈ [0.2, 0.8] 完全压到 0(zeroing 60% 的票)
+         - 只有尾部 20% 真有仓位
+         - 更狠地降 turnover,但如果 Sharpe 塌就说明"中段票也在贡献信号"
+
+      Q3 软截断 t=0.4  max(rank - 0.9, 0) + min(rank - 0.1, 0)
+         - 更激进:只留头/尾 10%(80% 的票 position = 0)
+         - 预计 turnover 最低但 Sharpe 风险最高
+
+    所有变种外壳 ts_decay_linear(..., 10) 保持不变 —— 时间维度不动,严格对照。
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available:
+        return out
+    rank = _H5_INNER_RANK
+
+    # Q1 —— 立方中心化(平滑,无门槛)
+    e_q1 = f"ts_decay_linear(-power(2 * {rank} - 1, 3), 10)"
+    out.append(Candidate(
+        e_q1, "Q", "Q1 立方中心化:-power(2*rank-1, 3)",
+        {"base": "H5", "field": _H5_FIELD, "mapping": "cubic",
+         "lever": "nonlinear_tail", "boundary_flicker": "none(平滑连续)"},
+    ))
+
+    # Q2 —— 软截断 t=0.3,只留头/尾 20%
+    e_q2 = (f"ts_decay_linear("
+            f"-(max({rank} - 0.8, 0) + min({rank} - 0.2, 0)),"
+            f" 10)")
+    out.append(Candidate(
+        e_q2, "Q", "Q2 软截断 t=0.3:头/尾 20% 持仓,中段压 0",
+        {"base": "H5", "field": _H5_FIELD, "mapping": "soft_threshold",
+         "threshold": 0.3, "keep_tails": 0.2,
+         "lever": "nonlinear_tail", "note": "中段 60% 票位置 ≡ 0"},
+    ))
+
+    # Q3 —— 软截断 t=0.4,只留头/尾 10%(最激进)
+    e_q3 = (f"ts_decay_linear("
+            f"-(max({rank} - 0.9, 0) + min({rank} - 0.1, 0)),"
+            f" 10)")
+    out.append(Candidate(
+        e_q3, "Q", "Q3 软截断 t=0.4:头/尾 10% 持仓,中段压 0",
+        {"base": "H5", "field": _H5_FIELD, "mapping": "soft_threshold",
+         "threshold": 0.4, "keep_tails": 0.1,
+         "lever": "nonlinear_tail", "note": "中段 80% 票位置 ≡ 0,激进版"},
+    ))
+    return out
+
+
+def family_R(available: set) -> list[Candidate]:
+    """波动率门控:trade_when 只在"冷静股票"上允许重调仓。
+
+    研究假设:社交情绪反转在**低波动股票**上信号最干净。高波动股票的情绪通常
+    是事件驱动(财报、并购、黑天鹅),反转假设失效。砍掉这部分:
+      - 降 turnover:gate=False 的日子位置被冻结,机械压降
+      - **可能救 Sharpe**:剔除噪声样本,边际 edge 更密
+
+    四种"低波动"定义,各有研究含义:
+
+      R1 own-history 自身 60 日均值以下
+         - gate: ts_std_dev(returns, 20) < ts_mean(ts_std_dev(returns, 20), 60)
+         - 相对于股票自己的历史:"这只票现在比它平时更冷静"
+         - 时序对比,对不同波动等级的票公平
+
+      R2 cross-sectional 行业内波动率中位数以下
+         - gate: group_rank(ts_std_dev(returns, 20), industry) < 0.5
+         - 对比同行业:"这只票比行业内一半的票更冷静"
+         - 一半 universe 被砍,turnover 预计腰斩
+
+      R3 cross-sectional 行业内波动率 30 分位以下
+         - gate: group_rank(ts_std_dev(returns, 20), industry) < 0.3
+         - 只留行业内最冷静的 30%
+         - 更激进,但 universe 覆盖检查风险上升
+
+      R4 absolute 绝对阈值 < 2% 日波动
+         - gate: ts_std_dev(returns, 20) < 0.02
+         - 硬门槛,好解释,但在熊市/牛市不同的 regime 下覆盖率飘
+    """
+    out: list[Candidate] = []
+    if _H5_FIELD not in available or "returns" not in available:
+        return out
+
+    full = _H5_FULL  # H#5 完整表达式,trade_when 的 alpha 位
+
+    # R1 —— own-history
+    gate_r1 = "ts_std_dev(returns, 20) < ts_mean(ts_std_dev(returns, 20), 60)"
+    out.append(Candidate(
+        f"trade_when({gate_r1}, {full}, -1)", "R",
+        "R1 own-history:自身 60 日均值以下才交易",
+        {"base": "H5", "gate_type": "own_history", "gate": gate_r1,
+         "lever": "volatility_gate",
+         "note": "时序对比,对不同波动等级的股票公平"},
+    ))
+
+    # R2 —— cross-sectional 50 分位
+    gate_r2 = "group_rank(ts_std_dev(returns, 20), industry) < 0.5"
+    out.append(Candidate(
+        f"trade_when({gate_r2}, {full}, -1)", "R",
+        "R2 cross-sectional 50%:行业内波动率中位以下才交易",
+        {"base": "H5", "gate_type": "xsec_rank", "gate": gate_r2,
+         "cutoff": 0.5, "lever": "volatility_gate",
+         "note": "一半 universe 被砍,预计 turnover 腰斩"},
+    ))
+
+    # R3 —— cross-sectional 30 分位(更激进)
+    gate_r3 = "group_rank(ts_std_dev(returns, 20), industry) < 0.3"
+    out.append(Candidate(
+        f"trade_when({gate_r3}, {full}, -1)", "R",
+        "R3 cross-sectional 30%:只留行业内最冷静 30%",
+        {"base": "H5", "gate_type": "xsec_rank", "gate": gate_r3,
+         "cutoff": 0.3, "lever": "volatility_gate",
+         "note": "最激进,universe 覆盖检查风险"},
+    ))
+
+    # R4 —— 绝对阈值
+    gate_r4 = "ts_std_dev(returns, 20) < 0.02"
+    out.append(Candidate(
+        f"trade_when({gate_r4}, {full}, -1)", "R",
+        "R4 absolute:20 日波动率 < 2% 才交易",
+        {"base": "H5", "gate_type": "absolute", "gate": gate_r4,
+         "threshold": 0.02, "lever": "volatility_gate",
+         "note": "硬门槛,regime 切换会使覆盖率飘"},
+    ))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 T —— operating_income 破冰之后的 Fitness/Margin 救援
+#    (2026-12-09 晚第六次增补)
+#
+# 用户在 WQ 平台手测拿到破冰:
+#   `trade_when(operating_income > 0, H#5, -1)`  → Sharpe 1.28  Fitness 0.30  Margin 1.07 bps
+#   平台评级 Need Improvement —— Sharpe 过门,Fitness/Margin 没过。
+#
+# 诊断:Sharpe=1.28 / Fitness=0.30 → sqrt(|Returns|/Turnover) ≈ 0.23
+#       → |Returns|/Turnover ≈ 0.055。要把 Fitness 拉到 1.0 需要把这个比值提到
+#       ≈ 0.61(约 11 倍)。两条路:**压 turnover** 或 **放大 margin per trade**。
+#
+# 三条战术(对应用户的 1/2/3):
+#
+#   #1 换池(TOP1000/TOP500)—— **不需要新公式**,miner 已经有 `--universe`
+#      CLI 参数(line 253 附近)。配合 `--force` 绕过 tried.txt 即可跑同一公式
+#      在不同池里的对照。小池的直觉:行业内分散度降低,per-trade 的 edge 更浓。
+#
+#   #2 换门控 / 叠门控 —— T2/T3 用 cap 替代 operating_income(换"profitable"为
+#      "大盘"),T4/T5 用 compound and(..., ...) 把两种门叠起来,gate 越严
+#      turnover 越低。
+#
+#   #3 decay 10 → 5 —— T1。信号响应变快,per-trade 的 return 预计上升(救 Margin),
+#      但 turnover 大概率上升(害 Fitness)。trade-off 实测告诉我们哪边赢。
+#
+# 组合押注(T6)= #2 + #3,把 compound gate 和 decay=5 叠起来,看能不能两头都
+# 要:tighter gate 压 turnover + shorter decay 提 margin。
+#
+# **注意 cap 单位**:arsenal 里 cap 的 description 是 "Daily market capitalization
+# (in millions)",所以 `cap > 1000` = 市值 > $1B,`cap > 5000` = 市值 > $5B。
+# ---------------------------------------------------------------------------
+
+# 用户破冰公式的"inner payload" —— 外层 trade_when 的 alpha 位
+# H#5 完整表达式(ts_decay_linear(..., 10))在 _H5_FULL 里,decay=5 版本单独给
+_H5_FULL_D5 = (
+    f"ts_decay_linear("
+    f"-group_rank(ts_zscore(vec_avg({_H5_FIELD}), 10), industry),"
+    f" 5)"
+)
+
+
+def family_T(available: set) -> list[Candidate]:
+    """operating_income 破冰变种:换池 / 换门控 / 缩 decay。
+
+    返回顺序设计成"baseline 在首位" —— 用 `-f T --limit 6` 跑一把,配合
+    `--universe TOP1000 --force` / `--universe TOP500 --force` 分别对比三个池
+    的 T0-T5 全套指标。
+    """
+    required = {_H5_FIELD, "operating_income", "volume", "adv20", "cap"}
+    missing = [f for f in required if f not in available]
+    out: list[Candidate] = []
+    if missing:
+        print(f"[Family T 跳过构造] arsenal 缺字段: {missing}", file=sys.stderr)
+        return out
+
+    # T0 —— 用户破冰 baseline(平台手测 Sharpe=1.28)
+    # 列在首位是故意的:用 `--universe TOP1000/TOP500 --force` 可以让这条公式
+    # 在三个池里都跑一遍,直接做 universe 对照。
+    e_t0 = f"trade_when(operating_income > 0, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_t0, "T", "T0 baseline:operating_income > 0 + decay=10(破冰公式)",
+        {"gate": "operating_income > 0", "decay_w": 10,
+         "lever": "baseline",
+         "note": "首位 —— 跑 --universe TOP1000/TOP500 --force 做换池对照"},
+    ))
+
+    # T1 —— 缩 decay 到 5(答用户 #3)
+    e_t1 = f"trade_when(operating_income > 0, {_H5_FULL_D5}, -1)"
+    out.append(Candidate(
+        e_t1, "T", "T1 decay=5:信号响应变快,救 Margin(可能害 turnover)",
+        {"gate": "operating_income > 0", "decay_w": 5,
+         "lever": "decay_shortening",
+         "note": "trade-off:per-trade return ↑ vs turnover ↑"},
+    ))
+
+    # T2 —— 换门:cap > 1000 ($1B 市值底)
+    e_t2 = f"trade_when(cap > 1000, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_t2, "T", "T2 换门:cap > $1B 替代 operating_income",
+        {"gate": "cap > 1000", "cap_floor_mm": 1000, "decay_w": 10,
+         "lever": "gate_swap",
+         "note": "从'赚钱的公司'换成'大公司',不同 edge 假设"},
+    ))
+
+    # T3 —— 换门:cap > 5000 ($5B 大盘)
+    e_t3 = f"trade_when(cap > 5000, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_t3, "T", "T3 换门:cap > $5B(大盘股)替代 operating_income",
+        {"gate": "cap > 5000", "cap_floor_mm": 5000, "decay_w": 10,
+         "lever": "gate_swap",
+         "note": "更严的 cap 门,减少 universe 约 60-70%"},
+    ))
+
+    # T4 —— compound:operating_income AND volume > adv20
+    gate_t4 = "and(operating_income > 0, volume > adv20)"
+    e_t4 = f"trade_when({gate_t4}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_t4, "T", "T4 叠门:operating_income AND volume > adv20",
+        {"gate": gate_t4, "decay_w": 10,
+         "lever": "gate_compound",
+         "note": "赚钱 + 当日有流动性,gate 最严"},
+    ))
+
+    # T5 —— compound:operating_income AND cap > 1000
+    gate_t5 = "and(operating_income > 0, cap > 1000)"
+    e_t5 = f"trade_when({gate_t5}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_t5, "T", "T5 叠门:operating_income AND cap > $1B",
+        {"gate": gate_t5, "decay_w": 10,
+         "lever": "gate_compound",
+         "note": "赚钱 + 大盘,结构性 edge 叠加"},
+    ))
+
+    # T6 —— #2 + #3 组合押注:compound gate AND decay=5
+    gate_t6 = "and(operating_income > 0, volume > adv20)"
+    e_t6 = f"trade_when({gate_t6}, {_H5_FULL_D5}, -1)"
+    out.append(Candidate(
+        e_t6, "T", "T6 **双押**:compound gate + decay=5(Fitness/Margin 双救)",
+        {"gate": gate_t6, "decay_w": 5,
+         "lever": "gate_compound + decay_shortening",
+         "note": "最激进的双管齐下 —— 如果 T6 过门,就是本轮最优路径"},
+    ))
+
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 U —— 2019 慢牛 regime 修复
+#    (2026-12-09 晚第七次增补)
+#
+# 用户在 TOP1000 把 trade_when(volume > adv20, H5, -1) 跑到 Sharpe=1.54 /
+# Turnover=27% / Margin=4.36bps。Fitness 0.72,差临门一脚。
+#
+# 平台诊断暴露了真正的瓶颈:
+#   2019 Sharpe = -1.17(慢牛,方向性强,低波动)
+#   2020-2022 Sharpe > 1.70
+# 所有指标的总损耗都压在 2019 这一年上。社交情绪反转在**趋势性慢牛**里失效:
+#   - 高情绪的票本来就是涨势股,反转假设让你空它们 → 它们继续涨 → 亏
+#   - 低情绪的票没人关注 → 继续被忽视 → 不涨 → 多头腿空转
+#
+# 四条思路(用户点名):
+#   #1 regime 滤镜 —— 只在高波动 regime 交易(2019 这种低波年份直接 flat)
+#   #2 trend-aware —— 只在"单股跌破均线"时反转,上涨趋势不反转
+#   #3 asymmetric L/S —— 只做多 或 只做空(2019 空头亏钱 → 只做多应该救)
+#   #4 fundamental overlay —— cap > $2B 只在大盘股上做反转
+#
+# **技术警告:asymmetric L/S 必须用居中信号**。原始 H#5 的 `-group_rank(...)`
+# 在 [-1, 0],`max(-rank, 0) ≡ 0` 永远,等价于关掉 Alpha。所以 U5/U6 用
+# `0.5 - group_rank(...)` 把信号居中到 [-0.5, 0.5] 再做 max/min。数学上
+# 和原式在平台 INDUSTRY 中性化之后**完全等价**,但在公式内部可以切 L/S 了。
+#
+# 跑法:全部搭在用户 TOP1000 champion 的骨架上 —— `volume > adv20` 保留,
+# 在它之上**再叠**条件。期待 2-3 条能把 2019 的 -1.17 Sharpe 拉到 0 附近,
+# Fitness 整体顶过 1.0。
+# ---------------------------------------------------------------------------
+
+# 居中版 H#5 内核 —— 用于 U5/U6 的 asymmetric L/S
+# 注意用 ( ) 包起来,因为后面会放到 max/min 的第一位,避免优先级歧义
+_H5_CENTERED_RANK = f"(0.5 - {_H5_INNER_RANK})"
+
+
+def family_U(available: set) -> list[Candidate]:
+    """2019 慢牛 regime 修复:在 champion 上叠 regime/trend/asym/cap 过滤。"""
+    required = {_H5_FIELD, "volume", "adv20", "returns", "close", "cap"}
+    missing = [f for f in required if f not in available]
+    out: list[Candidate] = []
+    if missing:
+        print(f"[Family U 跳过构造] arsenal 缺字段: {missing}", file=sys.stderr)
+        return out
+
+    liquidity = "volume > adv20"  # 用户 champion 的基础门,所有 U 变种都带
+
+    # =======================================================================
+    # 思路 #1 —— regime 滤镜(波动率)
+    # =======================================================================
+
+    # U1 —— own-history 高波动 regime:当前 20 日波动率 > 自己 60 日均值
+    #        2019 本就是低波年份,这条应该在 2019 很少触发,整体样本偏向 2020-2022
+    gate_u1 = (f"and({liquidity},"
+               f" ts_std_dev(returns, 20) > ts_mean(ts_std_dev(returns, 20), 60))")
+    e_u1 = f"trade_when({gate_u1}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_u1, "U", "U1 regime:own-history 高波动 + volume gate",
+        {"base": "champion-TOP1000", "approach": "regime",
+         "gate": gate_u1, "lever": "regime_own_history_vol",
+         "hypothesis": "2019 低波年份会被 freeze 掉,2020-2022 保留全部采样"},
+    ))
+
+    # U2 —— 绝对阈值 regime:20 日波动率 > 2%(大致对应 32% 年化)
+    #        2019 大盘年化波动 ~12%,很多票都在 15-20% → 这条会把 2019 大量剔除
+    gate_u2 = f"and({liquidity}, ts_std_dev(returns, 20) > 0.02)"
+    e_u2 = f"trade_when({gate_u2}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_u2, "U", "U2 regime:绝对阈值 20 日波动率 > 2%(日波) + volume gate",
+        {"base": "champion-TOP1000", "approach": "regime",
+         "gate": gate_u2, "lever": "regime_absolute_vol",
+         "hypothesis": "硬门槛,regime switch 下覆盖率会飘,但可解释性高"},
+    ))
+
+    # =======================================================================
+    # 思路 #2 —— trend-aware:只在单股跌破均线时反转
+    # =======================================================================
+
+    # U3 —— if_else 显式零仓:上涨趋势里 position=0,下跌时才反转
+    #        跟 U4 的区别:U3 显式零仓,U4 冻结旧仓位(trade_when 语义)
+    inner_u3 = f"if_else(close > ts_mean(close, 60), 0, {_H5_FULL})"
+    e_u3 = f"trade_when({liquidity}, {inner_u3}, -1)"
+    out.append(Candidate(
+        e_u3, "U", "U3 trend:if_else 上涨趋势时 position=0,跌破 MA60 才反转",
+        {"base": "champion-TOP1000", "approach": "trend_aware",
+         "lever": "if_else_zero_in_uptrend",
+         "hypothesis": "2019 大部分股票 close>MA60 → position=0 → 止损"},
+    ))
+
+    # U4 —— 把 close < MA60 塞进 trade_when 的 gate:上涨时冻结仓位(非零)
+    gate_u4 = f"and({liquidity}, close < ts_mean(close, 60))"
+    e_u4 = f"trade_when({gate_u4}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_u4, "U", "U4 trend:close < MA60 加入 gate(上涨时冻结仓位)",
+        {"base": "champion-TOP1000", "approach": "trend_aware",
+         "gate": gate_u4, "lever": "trade_when_trend_gate",
+         "hypothesis": "和 U3 对比:冻结 vs 显式归零,看哪个 regime 响应更干净"},
+    ))
+
+    # =======================================================================
+    # 思路 #3 —— asymmetric L/S(**必须用居中信号 (0.5 - rank)**)
+    # =======================================================================
+
+    # U5 —— 只做多:max(centered_rank, 0),高情绪票不再被空(救 2019)
+    inner_u5 = f"ts_decay_linear(max({_H5_CENTERED_RANK}, 0), 10)"
+    e_u5 = f"trade_when({liquidity}, {inner_u5}, -1)"
+    out.append(Candidate(
+        e_u5, "U", "U5 **只做多**:低情绪票反向长仓,高情绪票 position=0",
+        {"base": "champion-TOP1000", "approach": "asymmetric_long",
+         "lever": "long_only_max_clip",
+         "hypothesis": "2019 空头亏钱 → 砍掉空头,多头 Sharpe 全年抬升",
+         "technical_note": "必须用居中信号 0.5-rank,否则 max(负,0)≡0"},
+    ))
+
+    # U6 —— 只做空:min(centered_rank, 0),对照控制组
+    inner_u6 = f"ts_decay_linear(min({_H5_CENTERED_RANK}, 0), 10)"
+    e_u6 = f"trade_when({liquidity}, {inner_u6}, -1)"
+    out.append(Candidate(
+        e_u6, "U", "U6 只做空(对照组):高情绪票反向空仓,低情绪票 position=0",
+        {"base": "champion-TOP1000", "approach": "asymmetric_short",
+         "lever": "short_only_min_clip",
+         "hypothesis": "2019 空头腿预计重灾区,对照组确认 2019 问题根源"},
+    ))
+
+    # =======================================================================
+    # 思路 #4 —— fundamental overlay:只在大盘股上做反转
+    # =======================================================================
+
+    # U7 —— 大盘股限制:cap > 2000M($2B)+ volume > adv20
+    gate_u7 = f"and({liquidity}, cap > 2000)"
+    e_u7 = f"trade_when({gate_u7}, {_H5_FULL}, -1)"
+    out.append(Candidate(
+        e_u7, "U", "U7 大盘股限制:cap > $2B + volume gate",
+        {"base": "champion-TOP1000", "approach": "large_cap_only",
+         "gate": gate_u7, "cap_floor_mm": 2000, "lever": "cap_filter",
+         "hypothesis": "大盘股社交情绪更多反映机构 flow,反转假设更稳",
+         "universe_note": "TOP1000 本身已大盘,叠 cap>2000 实际 universe ≈ TOP500"},
+    ))
+
+    # =======================================================================
+    # 思路 #5(未点名,但策略最有胜算)—— 组合押注:只做多 × regime 高波
+    # =======================================================================
+
+    # U8 —— 双押组合:只做多 + own-history 高波动 regime
+    #        2019 的两大问题(空头腿 + 低波)一起砍掉
+    inner_u8 = f"ts_decay_linear(max({_H5_CENTERED_RANK}, 0), 10)"
+    gate_u8 = (f"and({liquidity},"
+               f" ts_std_dev(returns, 20) > ts_mean(ts_std_dev(returns, 20), 60))")
+    e_u8 = f"trade_when({gate_u8}, {inner_u8}, -1)"
+    out.append(Candidate(
+        e_u8, "U", "U8 **双押**:只做多 × regime 高波(2019 双重保险)",
+        {"base": "champion-TOP1000", "approach": "long_only + regime",
+         "gate": gate_u8, "lever": "long_only_x_high_vol",
+         "hypothesis": "2019 两个问题根源(空头 + 低波)一起砍 —— 最有胜算"},
+    ))
+
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 W —— 分析师金矿(analyst4 × fundamental2 高覆盖字段,Day 4)
+#
+# 目标:Good 级(Sharpe>1.5 / Fitness>1.2)。分析师数据按季度/事件更新,天然低换手。
+# 4 个逻辑 × 2 条变种 = 8 条。字段全部来自 analyst4,coverage 均 ≥0.99(见 vault 的
+# 「高覆盖率字段清单」),eps_previous_estimate_value 是 VECTOR,必须 vec_avg。
+#
+#   W1 盈利预期修正   : EPS 一致预期 60 日变化 / 相对上一次预期的修正幅度
+#   W2 业绩超预期     : (实际 - 预期均值)/|预期均值|,分母加地板防 0 附近爆炸
+#   W3 现金流收益率   : 每股现金流指引 / close,及其时间序列分位
+#   W4 分析师×散户背离: 分析师上调 + 社媒情绪低 → 做多(背离)
+#
+# 注意:
+#   - W2 的 anl4_qfv4_eps_mean 究竟是"刚公布那一季"的预期还是"下一季"的预期,字段描述
+#     没说清,以回测为准;若 Sharpe 反常,优先怀疑错期。
+#   - W3 与 Day 1 ACTIVE 的 leExgkr2(operating_income/cap)同属"价值/规模"结构,
+#     提交前必须看池内相关性,别默认它正交。
+#   - W4 用户原话在逻辑描述处被截断,公式为我按"背离"语义补的,请确认。
+# ---------------------------------------------------------------------------
+
+def family_W(available: set) -> list[Candidate]:
+    name = "分析师金矿 W(盈利修正/超预期/现金流/分析师×散户)"
+    need = {
+        "W1": ["earnings_per_share_average", "eps_previous_estimate_value"],
+        "W2": ["actual_eps_value_quarterly", "anl4_qfv4_eps_mean"],
+        "W3": ["cashflow_per_share_max_guidance", "close"],
+        "W4": ["earnings_per_share_average", "scl12_sentiment"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "W", name, params))
+
+    if ok["W1"]:
+        add("group_rank(ts_delta(earnings_per_share_average, 60), subindustry)",
+            logic="W1", variant="eps_delta60")
+        add("group_rank((earnings_per_share_average - vec_avg(eps_previous_estimate_value))"
+            " / (abs(vec_avg(eps_previous_estimate_value)) + 0.01), industry)",
+            logic="W1", variant="rev_vs_prev")
+    if ok["W2"]:
+        add("group_rank((actual_eps_value_quarterly - anl4_qfv4_eps_mean)"
+            " / abs(anl4_qfv4_eps_mean), industry)",
+            logic="W2", variant="surprise_pct")
+        add("group_rank(ts_decay_linear((actual_eps_value_quarterly - anl4_qfv4_eps_mean)"
+            " / (abs(anl4_qfv4_eps_mean) + 0.01), 20), subindustry)",
+            logic="W2", variant="surprise_decay20")
+    if ok["W3"]:
+        add("group_rank(cashflow_per_share_max_guidance / close, industry)",
+            logic="W3", variant="cfy")
+        add("group_rank(ts_rank(cashflow_per_share_max_guidance / close, 126), subindustry)",
+            logic="W3", variant="cfy_tsrank126")
+    if ok["W4"]:
+        add("group_rank(ts_delta(earnings_per_share_average, 60), industry)"
+            " - group_rank(ts_zscore(scl12_sentiment, 20), industry)",
+            logic="W4", variant="rank_diff")
+        add("trade_when(ts_rank(scl12_sentiment, 20) < 0.3,"
+            " group_rank(ts_delta(earnings_per_share_average, 60), subindustry), -1)",
+            logic="W4", variant="gate_low_sentiment")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 家族 X —— 冷门财务异象矿脉(fundamental2/fundamental6,Day 4 第二轮)
+#
+# 背景:Family W(analyst 一致预期赛道)全军覆没,最佳 Sharpe 仅 0.01,判定为噪音 ——
+# 赛道太拥挤 + 数据对齐可疑。改方向挖四条有学术文献支撑但较少被直接套用的异象:
+# 应计异象 / 资产扩张异象 / 股权稀释 / 递延税款+经营租赁隐性负债。
+#
+# 字段替换说明(CSV 里没有 net_income / total_assets_amount 这两个确切 id):
+#   - "net_income"        → net_profit_loss  (fundamental2, coverage 0.597)
+#   - "total_assets_amount" → assets          (fundamental6, coverage 0.5;
+#                                              该 id 在 CSV 里属于 analyst 类目下同名
+#                                              重复字段,这里用的是 fundamental 版本)
+#   - cash_flow_operations → cashflow_op      (fundamental6, coverage 0.5)
+#   两边都只有约一半覆盖,X1/X2 的截面宽度天然受限,回测时留意样本量。
+#
+#   X1 应计异象   : -(净利润 - 经营现金流) / 总资产,应计/资产比越高越做空
+#   X2 资产扩张   : -总资产 250 日变化,扩张越猛越做空
+#   X3 股权稀释   : -流通股数 250 日变化,增发越多越做空
+#   X4 隐性负债   : 递延税款负债 / 总资产 + 经营租赁负债年化项 / 总资产,两种隐藏杠杆分别测
+# ---------------------------------------------------------------------------
+
+def family_X(available: set) -> list[Candidate]:
+    name = "冷门财务异象 X(应计/资产扩张/股权稀释/递延税款+经营租赁)"
+    need = {
+        "X1": ["net_profit_loss", "cashflow_op", "assets"],
+        "X2": ["assets"],
+        "X3": ["common_stock_shares_outstanding_count"],
+        "X4a": ["deferred_tax_liabilities_total_4", "assets"],
+        "X4b": ["operating_leases_minimum_payments_due_year2", "assets"],
+    }
+    ok = {k: all(f in available for f in v) for k, v in need.items()}
+    out: list[Candidate] = []
+
+    def add(expr: str, **params):
+        out.append(Candidate(expr, "X", name, params))
+
+    if ok["X1"]:
+        add("-group_rank((net_profit_loss - cashflow_op) / assets, industry)",
+            logic="X1", variant="accruals_industry")
+        add("-group_rank((net_profit_loss - cashflow_op) / assets, subindustry)",
+            logic="X1", variant="accruals_subindustry")
+    if ok["X2"]:
+        add("-group_rank(ts_delta(assets, 250), industry)",
+            logic="X2", variant="asset_growth_industry")
+        add("-group_rank(ts_delta(assets, 250) / ts_delay(assets, 250), subindustry)",
+            logic="X2", variant="asset_growth_pct_subindustry")
+    if ok["X3"]:
+        add("-group_rank(ts_delta(common_stock_shares_outstanding_count, 250), industry)",
+            logic="X3", variant="dilution_abs_industry")
+        add("-group_rank(ts_delta(common_stock_shares_outstanding_count, 250)"
+            " / ts_delay(common_stock_shares_outstanding_count, 250), subindustry)",
+            logic="X3", variant="dilution_pct_subindustry")
+    if ok["X4a"]:
+        add("group_rank(deferred_tax_liabilities_total_4 / assets, industry)",
+            logic="X4", variant="deferred_tax_industry")
+    if ok["X4b"]:
+        add("group_rank(operating_leases_minimum_payments_due_year2 / assets, industry)",
+            logic="X4", variant="operating_lease_industry")
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 入口:枚举 + 去重
 # ---------------------------------------------------------------------------
 
@@ -684,6 +1418,15 @@ FAMILIES = {
     "J": family_J,
     "K": family_K,
     "L": family_L,
+    "M": family_M,
+    "N": family_N,
+    "P": family_P,
+    "Q": family_Q,
+    "R": family_R,
+    "T": family_T,
+    "U": family_U,
+    "W": family_W,
+    "X": family_X,
 }
 
 FAMILY_NAMES = {
@@ -695,22 +1438,34 @@ FAMILY_NAMES = {
     "F": "Conditional trade_when     (想法 4)",
     "G": "轻量精选公式               (日内增补,放弃 regression 后)",
     "H": "-Family C + decay + gated   (C 翻号反向因子工坊)",
-    "I": "H5 调参:z-score 窗口拉长     (20/30/60)",
-    "J": "H5 调参:decay 窗口拉长        (20/30)",
-    "K": "H5 调参:双层时间平滑          (ts_mean 外包)",
-    "L": "H5 调参:换 ts_rank 长窗口     (60/126/252)",
+    "I": "H5 调参:z-score 窗口拉长     (20/30/60) — 已证伪,方向错",
+    "J": "H5 调参:decay 窗口拉长        (20/30) — 已证伪,方向错",
+    "K": "H5 调参:双层时间平滑          (ts_mean 外包) — 已证伪,方向错",
+    "L": "H5 调参:换 ts_rank 长窗口     (60/126/252) — 已证伪,方向错",
+    "M": "H5 调参:hump 外包过滤        (0.005/0.01/0.02/0.05) — 已证伪,M#1-9 Sharpe 塌到 0.16",
+    "N": "H5 调参:trade_when 门控      (volume/buzz 阀值)",
+    "P": "H5 调参:winsorize 截断 z-score (std 2/3/4)",
+    "Q": "H5 调参:**非线性尾部集中**    (截面权重再分配,中段压 0)",
+    "R": "H5 调参:**波动率门控**        (trade_when 只在低波动股票交易)",
+    "T": "H5 调参:**operating_income 破冰变种** (换池 / 换门控 / decay=5)",
+    "U": "H5 调参:**2019 regime 修复**  (regime / trend / asym L-S / cap)",
+    "W": "分析师金矿(analyst4×fundamental2:盈利修正/超预期/现金流/分析师×散户)",
+    "X": "冷门财务异象(应计/资产扩张/股权稀释/递延税款+经营租赁)",
 }
+
+# 全家族字符串 —— enumerate、CLI、miner 共用。O 和 S 跳过(S 预留给 Q+R 组合路线)。
+ALL_FAMILIES = "ABCDEFGHIJKLMNPQRTUWX"
 
 
 def enumerate_candidates(arsenal: dict, families: str | None = None) -> list[Candidate]:
     """按家族枚举候选,去重(按 fingerprint),返回稳定顺序的列表。
 
-    families: "ABCDEFGHIJKL" 任意子集,传 None 等价于全家族。
+    families: ALL_FAMILIES 任意子集,传 None 等价于全家族。
     """
     available = _all_field_ids(arsenal)
-    want = set((families or "ABCDEFGHIJKL").upper())
+    want = set((families or ALL_FAMILIES).upper())
     seen, out = set(), []
-    for key in "ABCDEFGHIJKL":
+    for key in ALL_FAMILIES:
         if key not in want:
             continue
         for c in FAMILIES[key](available):
@@ -755,7 +1510,7 @@ def main():
 
     print(f"[arsenal] region={arsenal.get('region')} universe={arsenal.get('universe')} delay={arsenal.get('delay')}")
     print(f"[枚举] 共 {len(cands)} 条候选(families={args.families})\n")
-    for key in "ABCDEFGHIJKL":
+    for key in ALL_FAMILIES:
         if key not in by_family:
             continue
         group = by_family[key]

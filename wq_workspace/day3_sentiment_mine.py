@@ -124,6 +124,7 @@ class BrainSession(_BaseBrainSession):
                 time.sleep(wait)
                 net_retry_left -= 1
 from day3_sentiment_formulas import (                      # noqa: E402
+    ALL_FAMILIES,
     FAMILY_NAMES,
     enumerate_candidates,
 )
@@ -243,8 +244,8 @@ def evaluate(bs: BrainSession, cand_dict: dict, sim_result: dict, stats: dict):
 
 def main():
     ap = argparse.ArgumentParser(description="Day 3 情绪/新闻 alpha 批量回测(K=2 并发)")
-    ap.add_argument("-f", "--families", default="ABCDEFGH",
-                    help="要回测的家族字母,如 AB / CDE / H(默认 ABCDEFGH 全跑)")
+    ap.add_argument("-f", "--families", default=ALL_FAMILIES,
+                    help=f"要回测的家族字母,如 AB / MNP / H(默认 {ALL_FAMILIES} 全跑)")
     ap.add_argument("--limit", type=int, default=20,
                     help="本次最多回测多少条候选(默认 20;分数瓶颈在质量不在数量)")
     ap.add_argument("--neutralization", default="INDUSTRY",
@@ -260,6 +261,12 @@ def main():
                     help="单票上限(默认 0.08)")
     ap.add_argument("--dry-run", action="store_true",
                     help="只打印本次将回测的表达式,不做任何 API 调用")
+    ap.add_argument("--force", action="store_true",
+                    help=("跳过 tried.txt 去重 —— 用于『表达式不变,只改平台 settings』"
+                          "的重跑,比如 approach 3:同一条 H#5 换 --decay 30 / --decay 40 再测"))
+    ap.add_argument("--pick", default=None,
+                    help=("只跑指定 fingerprint(可逗号分隔多条,如 5edb470d0c32,"
+                          "适合 approach 3 单测 H#5。配合 --force 即可反复不同 --decay 跑)"))
     args = ap.parse_args()
 
     ensure_workspace()
@@ -272,8 +279,12 @@ def main():
     # —— 枚举候选 + 跨次运行去重 ——
     cands = enumerate_candidates(arsenal, args.families)
     tried = load_tried()
-    fresh = [c for c in cands if c.expression not in tried]
-    skipped = len(cands) - len(fresh)
+    if args.force:
+        fresh = list(cands)
+        skipped = 0
+    else:
+        fresh = [c for c in cands if c.expression not in tried]
+        skipped = len(cands) - len(fresh)
     todo = fresh[:args.limit]
 
     print("=" * 66)
@@ -281,7 +292,7 @@ def main():
     print(f"         families={args.families}  并发=K{MAX_CONCURRENCY}  轮询={POLL_INTERVAL}s")
     print(f"         neutralization={args.neutralization}  decay={args.decay}  truncation={args.truncation}")
     print("=" * 66)
-    for key in "ABCDEFGH":
+    for key in ALL_FAMILIES:
         if key in args.families.upper():
             print(f"  家族 {key}: {FAMILY_NAMES[key]}")
     print()
